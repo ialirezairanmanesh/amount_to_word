@@ -38,7 +38,7 @@ void main() {
         expect(converter.toWords(1000000000000), 'یک هزار میلیارد');
         expect(
           converter.toWords(2500000000000),
-          'دو هزار میلیارد و پانصد میلیارد',
+          'دو هزار و پانصد میلیارد',
         );
       });
 
@@ -169,7 +169,7 @@ void main() {
           ),
           'دو همت و پانصد میلیارد',
         );
-        // ریال / plain BigInt use هزار میلیارد / بیلیارد — not همت
+        // ریال / plain: ۱۰¹².. → N میلیارد؛ ≥۱۰¹⁵ → N تریلیون (not همت)
         expect(
           faConverter.convert(
             100000000000000,
@@ -179,7 +179,7 @@ void main() {
         );
         expect(
           faConverter.toWordsBigInt(BigInt.parse('1000000000000000')),
-          'یک بیلیارد',
+          'یک هزار تریلیون',
         );
       });
 

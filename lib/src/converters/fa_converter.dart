@@ -63,26 +63,29 @@ class FaConverter extends ConverterBase {
     900: 'نهصد',
   };
 
-  /// Default international scales (همت is تومان-only — see [_convertWithHematFold]).
-  static const List<String> _internationalScales = [
-    '',
-    'هزار',
-    'میلیون',
-    'میلیارد',
-    'هزار میلیارد',
-    'بیلیارد',
-  ];
-
-  /// Scales used when counting همت / remainder below ۱۰¹².
-  static const List<String> _scalesBelowHemat = [
+  /// Scales up to میلیارد; larger values are folded (see [_convertGroups]).
+  static const List<String> _scalesUpToMilliard = [
     '',
     'هزار',
     'میلیون',
     'میلیارد',
   ];
 
-  /// ۱ همت = هزار میلیارد تومان = ۱۰¹² (only with [CurrencyConfig.iranianToman]).
-  static final BigInt _hematUnit = BigInt.from(1000000000000);
+  /// Scales for remainder below میلیارد.
+  static const List<String> _scalesBelowMilliard = [
+    '',
+    'هزار',
+    'میلیون',
+  ];
+
+  /// ۱ میلیارد = ۱۰⁹
+  static final BigInt _milliardUnit = BigInt.from(1000000000);
+
+  /// ۱ تریلیون = ۱ همت = ۱۰¹²
+  static final BigInt _trillionUnit = BigInt.from(1000000000000);
+
+  /// Alias: ۱ همت = هزار میلیارد تومان (only with [CurrencyConfig.iranianToman]).
+  static final BigInt _hematUnit = _trillionUnit;
 
   static const List<String> _indianScales = [
     '',
@@ -291,44 +294,79 @@ class FaConverter extends ConverterBase {
     if (system == NumberingSystem.indian) {
       return _joinScaleGroups(groups, _indianScales);
     }
-    if (useHemat && groups.length > 4) {
-      return _convertWithHematFold(groups);
+    // ≥ ۱۰¹²: تومان→همت؛ ≥ ۱۰¹⁵→N تریلیون؛ else→N میلیارد
+    if (groups.length > 4) {
+      if (useHemat) return _convertWithHematFold(groups);
+      if (groups.length > 5) return _convertWithTrillionFold(groups);
+      return _convertWithMilliardFold(groups);
     }
-    return _joinScaleGroups(groups, _internationalScales);
+    return _joinScaleGroups(groups, _scalesUpToMilliard);
   }
 
-  /// Express ۱۰¹²+ as «N همت» (+ remainder below همت), e.g. ۱۰¹⁵ → هزار همت.
-  String _convertWithHematFold(List<int> groups) {
+  BigInt _totalFromGroups(List<int> groups) {
     var total = BigInt.zero;
     var place = BigInt.one;
     for (final group in groups) {
       total += BigInt.from(group) * place;
       place *= BigInt.from(1000);
     }
+    return total;
+  }
 
-    final hematCount = total ~/ _hematUnit;
-    final remainder = total % _hematUnit;
+  String _foldIntoUnit(
+    List<int> groups,
+    BigInt unit,
+    String unitWord, {
+    required List<String> remainderScales,
+  }) {
+    final total = _totalFromGroups(groups);
+    final count = total ~/ unit;
+    final remainder = total % unit;
     final parts = <String>[];
 
-    if (hematCount > BigInt.zero) {
+    if (count > BigInt.zero) {
       final countWords = _joinScaleGroups(
-        ScaleSplitter.groups(hematCount, NumberingSystem.international),
-        _scalesBelowHemat,
+        ScaleSplitter.groups(count, NumberingSystem.international),
+        _scalesUpToMilliard,
       );
-      parts.add('$countWords همت');
+      parts.add('$countWords $unitWord');
     }
 
     if (remainder > BigInt.zero) {
       parts.add(
         _joinScaleGroups(
           ScaleSplitter.groups(remainder, NumberingSystem.international),
-          _scalesBelowHemat,
+          remainderScales,
         ),
       );
     }
 
     return _joinWithConjunction(parts);
   }
+
+  /// ۱۰¹²..۱۰¹⁵−۱ → «N میلیارد» (e.g. ۲٫۵×۱۰¹² → دو هزار و پانصد میلیارد).
+  String _convertWithMilliardFold(List<int> groups) => _foldIntoUnit(
+        groups,
+        _milliardUnit,
+        'میلیارد',
+        remainderScales: _scalesBelowMilliard,
+      );
+
+  /// ≥ ۱۰¹⁵ → «N تریلیون» (تریلیون = ۱۰¹²), e.g. ۱۰¹⁵ → یک هزار تریلیون.
+  String _convertWithTrillionFold(List<int> groups) => _foldIntoUnit(
+        groups,
+        _trillionUnit,
+        'تریلیون',
+        remainderScales: _scalesUpToMilliard,
+      );
+
+  /// تومان ۱۰¹²+ → «N همت» (e.g. ۱۰¹⁵ → یک هزار همت).
+  String _convertWithHematFold(List<int> groups) => _foldIntoUnit(
+        groups,
+        _hematUnit,
+        'همت',
+        remainderScales: _scalesUpToMilliard,
+      );
 
   String _joinScaleGroups(List<int> groups, List<String> scales) {
     final words = <String>[];
@@ -364,23 +402,58 @@ class FaConverter extends ConverterBase {
     return resultParts.join(' ');
   }
 
-  /// Mixed form for تومان: ۱۰¹²+ → «N همت» (digits + scale), never «همت تومان».
-  String _integerToMixedWithOptionalHemat(
+  /// Mixed form: تومان→همت؛ ≥۱۰¹⁵→تریلیون؛ ≥۱۰¹²→میلیارد.
+  String _integerToMixedFolded(
     int number,
-    NumberFormatConfig config,
-  ) {
-    final hematThreshold = _hematUnit.toInt();
-    if (number < hematThreshold) {
-      return numberToMixedDefault(number, formatConfig: config);
+    NumberFormatConfig config, {
+    required bool useHemat,
+  }) {
+    final trillionThreshold = _trillionUnit.toInt();
+    final milliardThreshold = _milliardUnit.toInt();
+
+    if (useHemat && number >= trillionThreshold) {
+      return _mixedFoldIntoUnit(
+        number,
+        config,
+        unit: trillionThreshold,
+        unitWord: 'همت',
+      );
     }
 
-    final hematCount = number ~/ hematThreshold;
-    final remainder = number % hematThreshold;
-    final parts = <String>[];
+    // ≥ ۱۰¹⁵ → N تریلیون (۱۰¹⁵ = یک هزار تریلیون)
+    if (number >= trillionThreshold * 1000) {
+      return _mixedFoldIntoUnit(
+        number,
+        config,
+        unit: trillionThreshold,
+        unitWord: 'تریلیون',
+      );
+    }
 
-    parts.add(
-      '${numberToMixedDefault(hematCount, formatConfig: config)} همت',
-    );
+    // ۱۰¹²..۱۰¹⁵−۱ → N میلیارد
+    if (number >= trillionThreshold) {
+      return _mixedFoldIntoUnit(
+        number,
+        config,
+        unit: milliardThreshold,
+        unitWord: 'میلیارد',
+      );
+    }
+
+    return numberToMixedDefault(number, formatConfig: config);
+  }
+
+  String _mixedFoldIntoUnit(
+    int number,
+    NumberFormatConfig config, {
+    required int unit,
+    required String unitWord,
+  }) {
+    final count = number ~/ unit;
+    final remainder = number % unit;
+    final parts = <String>[
+      '${numberToMixedDefault(count, formatConfig: config)} $unitWord',
+    ];
     if (remainder > 0) {
       parts.add(numberToMixedDefault(remainder, formatConfig: config));
     }
@@ -466,7 +539,32 @@ class FaConverter extends ConverterBase {
       allowNegative: allowNegative,
       convertAbsolute: (abs) {
         if (!isValidNumber(abs)) return '';
-        return numberToMixedDefault(abs, formatConfig: formatConfig);
+        final config = formatConfig ?? NumberFormatConfig.mixed;
+        final parts = splitNumber(abs);
+        final integerPart = parts['integer'] as int;
+        final decimalPart = parts['decimal'] as String?;
+
+        var result = _integerToMixedFolded(
+          integerPart,
+          config,
+          useHemat: false,
+        );
+
+        if (decimalPart != null && decimalPart.isNotEmpty) {
+          final decimalValue = int.parse(decimalPart);
+          if (decimalValue > 0) {
+            final decimalWords = decimalToWords(decimalPart);
+            if (result.isNotEmpty) {
+              result += ' $conjunctionWord $decimalWords';
+            } else {
+              result = decimalWords;
+            }
+          }
+        }
+
+        return result.isEmpty
+            ? NumberFormatter.toLanguageDigits('0', language)
+            : result;
       },
     );
   }
@@ -484,8 +582,9 @@ class FaConverter extends ConverterBase {
       allowNegative: allowNegative,
       convertAbsolute: (abs) {
         if (!isValidNumber(abs)) return '';
+        final config = formatConfig ?? NumberFormatConfig.mixed;
         if (currency == null) {
-          return numberToMixedDefault(abs, formatConfig: formatConfig);
+          return numberToMixed(abs, formatConfig: config);
         }
 
         final places =
@@ -496,13 +595,14 @@ class FaConverter extends ConverterBase {
         );
         final integerPart = parts['integer'] as int;
         final decimalPart = parts['decimal'] as String?;
-        final config = formatConfig ?? NumberFormatConfig.mixed;
 
         var result = '';
         if (integerPart > 0) {
-          final mixedAmount = _isToman(currency)
-              ? _integerToMixedWithOptionalHemat(integerPart, config)
-              : numberToMixedDefault(integerPart, formatConfig: config);
+          final mixedAmount = _integerToMixedFolded(
+            integerPart,
+            config,
+            useHemat: _isToman(currency),
+          );
           result = _withOptionalMainUnit(mixedAmount, currency, integerPart);
         }
 
