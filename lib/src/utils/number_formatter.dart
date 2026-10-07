@@ -30,6 +30,20 @@ class NumberFormatter {
     '9': '٩',
   };
 
+  // Devanagari (Hindi) digit mappings
+  static const Map<String, String> _devanagariDigits = {
+    '0': '०',
+    '1': '१',
+    '2': '२',
+    '3': '३',
+    '4': '४',
+    '5': '५',
+    '6': '६',
+    '7': '७',
+    '8': '८',
+    '9': '९',
+  };
+
   /// Convert Latin digits to Persian digits
   static String toPersianDigits(String input) {
     String result = input;
@@ -48,18 +62,29 @@ class NumberFormatter {
     return result;
   }
 
-  /// Convert Persian or Arabic digits to Latin digits
+  /// Convert Latin digits to Devanagari digits
+  static String toDevanagariDigits(String input) {
+    String result = input;
+    _devanagariDigits.forEach((latin, hindi) {
+      result = result.replaceAll(latin, hindi);
+    });
+    return result;
+  }
+
+  /// Convert Persian, Arabic, or Devanagari digits to Latin digits
   static String toLatinDigits(String input) {
     String result = input;
 
-    // Convert Persian digits
     _persianDigits.forEach((latin, persian) {
       result = result.replaceAll(persian, latin);
     });
 
-    // Convert Arabic digits
     _arabicDigits.forEach((latin, arabic) {
       result = result.replaceAll(arabic, latin);
+    });
+
+    _devanagariDigits.forEach((latin, hindi) {
+      result = result.replaceAll(hindi, latin);
     });
 
     return result;
@@ -75,9 +100,16 @@ class NumberFormatter {
     return _arabicDigits.values.any(input.contains);
   }
 
+  /// Check if string contains Devanagari digits
+  static bool containsDevanagariDigits(String input) {
+    return _devanagariDigits.values.any(input.contains);
+  }
+
   /// Check if string contains non-English digits
   static bool containsNonEnglishDigits(String input) {
-    return containsPersianDigits(input) || containsArabicDigits(input);
+    return containsPersianDigits(input) ||
+        containsArabicDigits(input) ||
+        containsDevanagariDigits(input);
   }
 
   /// Convert digits to language-specific format
@@ -87,8 +119,11 @@ class NumberFormatter {
         return toPersianDigits(input);
       case Language.ar:
         return toArabicDigits(input);
+      case Language.hi:
+        return toDevanagariDigits(input);
       case Language.en:
       case Language.tr:
+      case Language.es:
         return input; // Keep Latin digits
     }
   }

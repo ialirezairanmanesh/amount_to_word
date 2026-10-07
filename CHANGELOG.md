@@ -5,6 +5,29 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.5.0] - 2026-10-07
+
+### Added
+- **Hindi (`Language.hi`)**: Full cardinal (0–99 irregular table), currency, ordinal, mixed, and BigInt via `HiConverter`
+- Devanagari digits in `NumberFormatter` (mixed format + string parsing)
+- Hindi unit labels on all predefined currencies; `रुपया`/`रुपये`, `पैसा`/`पैसे` pluralization
+- Native Indian-scale words (`लाख`, `करोड़`, …) for `NumberingSystem.indian`
+
+### Compatibility notes
+- Existing FA / EN / TR / AR / ES default outputs unchanged
+- Adding `Language.hi` may require updating exhaustive `switch` statements on `Language`
+
+## [2.4.0] - 2026-10-07
+
+### Added
+- **Spanish (`Language.es`)**: Full cardinal, currency, ordinal, mixed, and BigInt conversion via `EsConverter`
+- Spanish unit labels on all predefined currencies
+- Spanish pluralization and apocope (`un` / `una` / `veintiún` / `veintiuna`) before currency nouns
+
+### Compatibility notes
+- Existing FA / EN / TR / AR default outputs unchanged
+- Adding `Language.es` may require updating exhaustive `switch` statements on `Language`
+
 ## [2.3.0] - 2026-10-07
 
 ### Added

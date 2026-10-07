@@ -8,6 +8,8 @@ import 'converters/fa_converter.dart';
 import 'converters/en_converter.dart';
 import 'converters/tr_converter.dart';
 import 'converters/ar_converter.dart';
+import 'converters/es_converter.dart';
+import 'converters/hi_converter.dart';
 
 /// Main class for converting amounts to words
 class AmountToWords {
@@ -149,10 +151,7 @@ class AmountToWords {
     int number, {
     NumberingSystem numberingSystem = NumberingSystem.international,
   }) {
-    return _converter.integerToWords(
-      number,
-      numberingSystem: numberingSystem,
-    );
+    return _converter.integerToWords(number, numberingSystem: numberingSystem);
   }
 
   /// Convert a [BigInt] integer to words
@@ -193,6 +192,10 @@ class AmountToWords {
         return TrConverter();
       case Language.ar:
         return ArConverter();
+      case Language.es:
+        return EsConverter();
+      case Language.hi:
+        return HiConverter();
     }
   }
 

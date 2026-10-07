@@ -249,11 +249,13 @@ abstract class ConverterBase {
     // Reverse and join groups
     if (groups.length > 1) {
       final reversed = groups.reversed.toList();
-      // For English and Turkish mixed format, don't use conjunction between major groups
-      if (language == Language.en || language == Language.tr) {
+      // EN / TR / ES mixed format: no conjunction between major groups
+      if (language == Language.en ||
+          language == Language.tr ||
+          language == Language.es) {
         return reversed.join(' ');
       } else {
-        // Persian / Arabic: use conjunction word between groups
+        // Persian / Arabic / Hindi: use conjunction word between groups
         final result = <String>[];
         for (int i = 0; i < reversed.length; i++) {
           result.add(reversed[i]);
@@ -310,6 +312,30 @@ abstract class ConverterBase {
             'بادما',
             'شانك',
           ];
+        case Language.es:
+          return [
+            '',
+            'mil',
+            'lakh',
+            'crore',
+            'arab',
+            'kharab',
+            'neel',
+            'padma',
+            'shankh',
+          ];
+        case Language.hi:
+          return [
+            '',
+            'हज़ार',
+            'लाख',
+            'करोड़',
+            'अरब',
+            'खरब',
+            'नील',
+            'पद्म',
+            'शंख',
+          ];
       }
     }
 
@@ -350,6 +376,18 @@ abstract class ConverterBase {
           'كوادريليون',
           'كوينتيليون',
         ];
+      case Language.es:
+        return [
+          '',
+          'mil',
+          'millón',
+          'mil millones',
+          'billón',
+          'mil billones',
+          'trillón',
+        ];
+      case Language.hi:
+        return ['', 'हज़ार', 'मिलियन', 'अरब', 'खरब', 'नील', 'पद्म', 'शंख'];
     }
   }
 
@@ -365,7 +403,10 @@ abstract class ConverterBase {
     }
 
     final places = decimalPlacesForSubUnit(currency.subUnitInMainUnit);
-    final parts = splitNumber(amount, maxDecimalPlaces: places > 0 ? places : 2);
+    final parts = splitNumber(
+      amount,
+      maxDecimalPlaces: places > 0 ? places : 2,
+    );
     final integerPart = parts['integer'] as int;
     final decimalPart = parts['decimal'] as String?;
 

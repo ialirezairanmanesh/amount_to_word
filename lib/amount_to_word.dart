@@ -11,3 +11,5 @@ export 'src/converters/fa_converter.dart';
 export 'src/converters/en_converter.dart';
 export 'src/converters/tr_converter.dart';
 export 'src/converters/ar_converter.dart';
+export 'src/converters/es_converter.dart';
+export 'src/converters/hi_converter.dart';

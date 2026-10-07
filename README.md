@@ -14,15 +14,15 @@ Transform numbers into human-readable text across multiple languages and currenc
 ### 🎯 Key Highlights
 
 - **23 Currencies**: Iranian, major, MENA, plus GBP/AUD/NZD/CHF/JPY/CNY/INR/KRW/PKR/BDT
-- **4 Languages**: Persian, English, Turkish, Arabic with native grammar rules
+- **6 Languages**: Persian, English, Turkish, Arabic, Spanish, Hindi with native grammar rules
 - **Extensions**: `123.toWords()`, `1.toOrdinal()`, `BigInt.toWords()`, rich numeric strings
 - **Invoice helpers**: `prefix` / `suffix` / `only` / `ignoreZeroCurrency`
 - **Indian numbering** & **BigInt** for large amounts (opt-in / additive APIs)
-- **Backward compatible**: Existing `^2.0.x`–`^2.2.x` APIs keep working
+- **Backward compatible**: Existing `^2.0.x`–`^2.4.x` APIs keep working
 
 ## Features
 
-- ✅ **Multi-language Support**: Persian (Farsi), English, Turkish, and Arabic
+- ✅ **Multi-language Support**: Persian (Farsi), English, Turkish, Arabic, Spanish, and Hindi
 - ✅ **Currency Integration**: Major, MENA, and Asia-Pacific currencies with optional ISO `code`
 - ✅ **Extension Methods**: Convert directly from `num` / `int` / `BigInt` / numeric `String`
 - ✅ **Ordinals**: `toOrdinal()` separate from cardinals
@@ -45,6 +45,8 @@ Transform numbers into human-readable text across multiple languages and currenc
 | English  | `en` | ✅ | ✅ | ✅ |
 | Turkish  | `tr` | ✅ | ✅ | ✅ |
 | Arabic   | `ar` | ✅ | ✅ | ✅ |
+| Spanish  | `es` | ✅ | ✅ | ✅ |
+| Hindi    | `hi` | ✅ | ✅ | ✅ |
 
 ## 💰 Supported Currencies
 
@@ -90,7 +92,7 @@ Add this to your package's `pubspec.yaml` file:
 
 ```yaml
 dependencies:
-  amount_to_word: ^2.3.0
+  amount_to_word: ^2.5.0
 ```
 
 Then run:
@@ -123,6 +125,7 @@ void main() {
   final englishConverter = AmountToWords(Language.en);
   final turkishConverter = AmountToWords(Language.tr);
   final arabicConverter = AmountToWords(Language.ar);
+  final spanishConverter = AmountToWords(Language.es);
   
   // Convert numbers to words
   print(persianConverter.toWords(12345));  
@@ -136,6 +139,13 @@ void main() {
 
   print(arabicConverter.toWords(21));
   // Output: واحد و عشرون
+
+  print(spanishConverter.toWords(21));
+  // Output: veintiuno
+
+  final hindiConverter = AmountToWords(Language.hi);
+  print(hindiConverter.toWords(21));
+  // Output: इक्कीस
 }
 ```
 
@@ -148,9 +158,15 @@ void main() {
   print(123.toWords()); // one hundred twenty-three
   print(25.toWords(language: Language.fa)); // بیست و پنج
   print(21.toWords(language: Language.ar)); // واحد و عشرون
+  print(21.toWords(language: Language.es)); // veintiuno
+  print(21.toWords(language: Language.hi)); // इक्कीस
 
   print(12.5.toCurrency(currency: CurrencyConfig.usDollar));
   // twelve dollars and fifty cents
+  print(1.5.toCurrency(language: Language.es, currency: CurrencyConfig.usDollar));
+  // un dólar con cincuenta centavos
+  print(1.5.toCurrency(language: Language.hi, currency: CurrencyConfig.indianRupee));
+  // एक रुपया और पचास पैसे
 
   print(100.toCurrency(
     language: Language.ar,
@@ -450,14 +466,16 @@ enum Language {
   fa('fa', 'Persian'),
   en('en', 'English'),
   tr('tr', 'Turkish'),
-  ar('ar', 'Arabic');
+  ar('ar', 'Arabic'),
+  es('es', 'Spanish'),
+  hi('hi', 'Hindi');
 }
 ```
 
 #### Methods
 
 - `static Language? fromCode(String code)` - Get language from code
-- `String get code` - Language code ('fa', 'en', 'tr')
+- `String get code` - Language code ('fa', 'en', 'tr', 'ar', 'es', 'hi')
 - `String get name` - Language display name
 
 ## Pluralization Rules
@@ -466,6 +484,13 @@ enum Language {
 - Regular: `dollar` → `dollars`, `cent` → `cents`
 - Y-ending: `penny` → `pennies`
 - S/SH/CH/X/Z-ending: `lira` → `liras`
+
+### Spanish
+- Noun + adjective compounds: `dólar canadiense` → `dólares canadienses`
+- Apocope before units: `uno` → `un` / `una`, `veintiuno` → `veintiún` / `veintiuna`
+
+### Hindi
+- `रुपया` → `रुपये`, `पैसा` → `पैसे` (other units usually unchanged)
 
 ### Persian & Turkish
 - No pluralization for currency units (grammatically correct)

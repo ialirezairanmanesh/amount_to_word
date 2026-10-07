@@ -40,6 +40,10 @@ class CurrencyConfig {
     switch (language) {
       case Language.en:
         return _englishPluralization(unit, count);
+      case Language.es:
+        return _spanishPluralization(unit, count);
+      case Language.hi:
+        return _hindiPluralization(unit, count);
       case Language.tr:
         return _turkishPluralization(unit, count);
       case Language.fa:
@@ -72,6 +76,49 @@ class CurrencyConfig {
     return unit;
   }
 
+  /// Spanish pluralization for currency unit labels.
+  /// Pluralizes each word so "dólar canadiense" → "dólares canadienses".
+  String _spanishPluralization(String unit, int count) {
+    if (count == 1) return unit;
+    return unit.split(' ').map(_spanishPluralizeWord).join(' ');
+  }
+
+  String _spanishPluralizeWord(String word) {
+    if (word.isEmpty) return word;
+    final lower = word.toLowerCase();
+    if (lower == 'yen' || lower == 'won') return '${word}es';
+    if (lower.endsWith('z')) {
+      return '${word.substring(0, word.length - 1)}ces';
+    }
+    // neozelandés → neozelandeses
+    if (lower.endsWith('és')) {
+      return '${word.substring(0, word.length - 2)}eses';
+    }
+    final last = lower[lower.length - 1];
+    // a/e/o (+ accents): +s ; i/u/í/ú and consonants: +es
+    if ('aeoáéó'.contains(last)) return '${word}s';
+    return '${word}es';
+  }
+
+  /// Hindi plurals for currency nouns (रुपया→रुपये, पैसा→पैसे).
+  String _hindiPluralization(String unit, int count) {
+    if (count == 1) return unit;
+    const plurals = {
+      'रुपया': 'रुपये',
+      'पैसा': 'पैसे',
+      'भारतीय रुपया': 'भारतीय रुपये',
+      'पाकिस्तानी रुपया': 'पाकिस्तानी रुपये',
+    };
+    if (plurals.containsKey(unit)) return plurals[unit]!;
+    // Compound: pluralize last token if known (e.g. "भारतीय रुपया")
+    final parts = unit.split(' ');
+    if (parts.length > 1 && plurals.containsKey(parts.last)) {
+      parts[parts.length - 1] = plurals[parts.last]!;
+      return parts.join(' ');
+    }
+    return unit;
+  }
+
   /// Get main unit by language code
   String getMainUnitByCode(String languageCode, {int count = 1}) {
     final language = Language.fromCode(languageCode) ?? Language.en;
@@ -101,6 +148,8 @@ class CurrencyConfig {
       Language.en: 'rial',
       Language.tr: 'rial',
       Language.ar: 'ريال إيراني',
+      Language.es: 'rial iraní',
+      Language.hi: 'ईरानी रियाल',
     },
   );
 
@@ -112,6 +161,8 @@ class CurrencyConfig {
       Language.en: 'toman',
       Language.tr: 'toman',
       Language.ar: 'تومان',
+      Language.es: 'toman',
+      Language.hi: 'तोमान',
     },
   );
 
@@ -123,12 +174,16 @@ class CurrencyConfig {
       Language.en: 'dollar',
       Language.tr: 'dolar',
       Language.ar: 'دولار أمريكي',
+      Language.es: 'dólar',
+      Language.hi: 'अमेरिकी डॉलर',
     },
     subUnits: {
       Language.fa: 'سنت',
       Language.en: 'cent',
       Language.tr: 'sent',
       Language.ar: 'سنت',
+      Language.es: 'centavo',
+      Language.hi: 'सेंट',
     },
     subUnitInMainUnit: 100,
   );
@@ -141,12 +196,16 @@ class CurrencyConfig {
       Language.en: 'euro',
       Language.tr: 'euro',
       Language.ar: 'يورو',
+      Language.es: 'euro',
+      Language.hi: 'यूरो',
     },
     subUnits: {
       Language.fa: 'سنت',
       Language.en: 'cent',
       Language.tr: 'sent',
       Language.ar: 'سنت',
+      Language.es: 'céntimo',
+      Language.hi: 'सेंट',
     },
     subUnitInMainUnit: 100,
   );
@@ -159,12 +218,16 @@ class CurrencyConfig {
       Language.en: 'canadian dollar',
       Language.tr: 'kanada doları',
       Language.ar: 'دولار كندي',
+      Language.es: 'dólar canadiense',
+      Language.hi: 'कनाडाई डॉलर',
     },
     subUnits: {
       Language.fa: 'سنت',
       Language.en: 'cent',
       Language.tr: 'sent',
       Language.ar: 'سنت',
+      Language.es: 'centavo',
+      Language.hi: 'सेंट',
     },
     subUnitInMainUnit: 100,
   );
@@ -177,12 +240,16 @@ class CurrencyConfig {
       Language.en: 'lira',
       Language.tr: 'lira',
       Language.ar: 'ليرة تركية',
+      Language.es: 'lira turca',
+      Language.hi: 'तुर्की लीरा',
     },
     subUnits: {
       Language.fa: 'قروش',
       Language.en: 'kurus',
       Language.tr: 'kuruş',
       Language.ar: 'قرش',
+      Language.es: 'kuruş',
+      Language.hi: 'कुरूश',
     },
     subUnitInMainUnit: 100,
   );
@@ -195,6 +262,8 @@ class CurrencyConfig {
       Language.en: 'afghani',
       Language.tr: 'afgani',
       Language.ar: 'أفغاني',
+      Language.es: 'afgani',
+      Language.hi: 'अफ़गानी',
     },
   );
 
@@ -208,12 +277,16 @@ class CurrencyConfig {
       Language.en: 'saudi riyal',
       Language.tr: 'suudi riyali',
       Language.ar: 'ريال سعودي',
+      Language.es: 'riyal saudí',
+      Language.hi: 'सऊदी रियाल',
     },
     subUnits: {
       Language.fa: 'هلله',
       Language.en: 'halala',
       Language.tr: 'halala',
       Language.ar: 'هللة',
+      Language.es: 'halala',
+      Language.hi: 'हलाला',
     },
     subUnitInMainUnit: 100,
   );
@@ -226,12 +299,16 @@ class CurrencyConfig {
       Language.en: 'uae dirham',
       Language.tr: 'bae dirhemi',
       Language.ar: 'درهم إماراتي',
+      Language.es: 'dírham emiratí',
+      Language.hi: 'यूएई दिरहम',
     },
     subUnits: {
       Language.fa: 'فلس',
       Language.en: 'fils',
       Language.tr: 'fils',
       Language.ar: 'فلس',
+      Language.es: 'fils',
+      Language.hi: 'फिल्स',
     },
     subUnitInMainUnit: 100,
   );
@@ -244,12 +321,16 @@ class CurrencyConfig {
       Language.en: 'qatari riyal',
       Language.tr: 'katar riyali',
       Language.ar: 'ريال قطري',
+      Language.es: 'riyal catarí',
+      Language.hi: 'क़तरी रियाल',
     },
     subUnits: {
       Language.fa: 'درهم',
       Language.en: 'dirham',
       Language.tr: 'dirhem',
       Language.ar: 'درهم',
+      Language.es: 'dírham',
+      Language.hi: 'दिरहम',
     },
     subUnitInMainUnit: 100,
   );
@@ -262,12 +343,16 @@ class CurrencyConfig {
       Language.en: 'kuwaiti dinar',
       Language.tr: 'kuveyt dinarı',
       Language.ar: 'دينار كويتي',
+      Language.es: 'dinar kuwaití',
+      Language.hi: 'कुवैती दिनार',
     },
     subUnits: {
       Language.fa: 'فلس',
       Language.en: 'fils',
       Language.tr: 'fils',
       Language.ar: 'فلس',
+      Language.es: 'fils',
+      Language.hi: 'फिल्स',
     },
     subUnitInMainUnit: 1000,
   );
@@ -280,12 +365,16 @@ class CurrencyConfig {
       Language.en: 'iraqi dinar',
       Language.tr: 'irak dinarı',
       Language.ar: 'دينار عراقي',
+      Language.es: 'dinar iraquí',
+      Language.hi: 'इराकी दिनार',
     },
     subUnits: {
       Language.fa: 'فلس',
       Language.en: 'fils',
       Language.tr: 'fils',
       Language.ar: 'فلس',
+      Language.es: 'fils',
+      Language.hi: 'फिल्स',
     },
     subUnitInMainUnit: 1000,
   );
@@ -298,12 +387,16 @@ class CurrencyConfig {
       Language.en: 'egyptian pound',
       Language.tr: 'mısır poundu',
       Language.ar: 'جنيه مصري',
+      Language.es: 'libra egipcia',
+      Language.hi: 'मिस्री पाउंड',
     },
     subUnits: {
       Language.fa: 'قرش',
       Language.en: 'piastre',
       Language.tr: 'kuruş',
       Language.ar: 'قرش',
+      Language.es: 'piastra',
+      Language.hi: 'पियास्त्र',
     },
     subUnitInMainUnit: 100,
   );
@@ -318,12 +411,16 @@ class CurrencyConfig {
       Language.en: 'pound',
       Language.tr: 'sterlin',
       Language.ar: 'جنيه إسترليني',
+      Language.es: 'libra esterlina',
+      Language.hi: 'ब्रिटिश पाउंड',
     },
     subUnits: {
       Language.fa: 'پنس',
       Language.en: 'penny',
       Language.tr: 'peni',
       Language.ar: 'بنس',
+      Language.es: 'penique',
+      Language.hi: 'पेनी',
     },
     subUnitInMainUnit: 100,
   );
@@ -336,12 +433,16 @@ class CurrencyConfig {
       Language.en: 'australian dollar',
       Language.tr: 'avustralya doları',
       Language.ar: 'دولار أسترالي',
+      Language.es: 'dólar australiano',
+      Language.hi: 'ऑस्ट्रेलियाई डॉलर',
     },
     subUnits: {
       Language.fa: 'سنت',
       Language.en: 'cent',
       Language.tr: 'sent',
       Language.ar: 'سنت',
+      Language.es: 'centavo',
+      Language.hi: 'सेंट',
     },
     subUnitInMainUnit: 100,
   );
@@ -354,12 +455,16 @@ class CurrencyConfig {
       Language.en: 'new zealand dollar',
       Language.tr: 'yeni zelanda doları',
       Language.ar: 'دولار نيوزيلندي',
+      Language.es: 'dólar neozelandés',
+      Language.hi: 'न्यूज़ीलैंड डॉलर',
     },
     subUnits: {
       Language.fa: 'سنت',
       Language.en: 'cent',
       Language.tr: 'sent',
       Language.ar: 'سنت',
+      Language.es: 'centavo',
+      Language.hi: 'सेंट',
     },
     subUnitInMainUnit: 100,
   );
@@ -372,12 +477,16 @@ class CurrencyConfig {
       Language.en: 'swiss franc',
       Language.tr: 'isviçre frangı',
       Language.ar: 'فرنك سويسري',
+      Language.es: 'franco suizo',
+      Language.hi: 'स्विस फ़्रैंक',
     },
     subUnits: {
       Language.fa: 'سانتیم',
       Language.en: 'centime',
       Language.tr: 'santim',
       Language.ar: 'سنتيم',
+      Language.es: 'céntimo',
+      Language.hi: 'सेंटीम',
     },
     subUnitInMainUnit: 100,
   );
@@ -390,6 +499,8 @@ class CurrencyConfig {
       Language.en: 'yen',
       Language.tr: 'yen',
       Language.ar: 'ين',
+      Language.es: 'yen',
+      Language.hi: 'येन',
     },
   );
 
@@ -401,12 +512,16 @@ class CurrencyConfig {
       Language.en: 'yuan',
       Language.tr: 'yuan',
       Language.ar: 'يوان',
+      Language.es: 'yuan',
+      Language.hi: 'युआन',
     },
     subUnits: {
       Language.fa: 'فن',
       Language.en: 'fen',
       Language.tr: 'fen',
       Language.ar: 'فن',
+      Language.es: 'fen',
+      Language.hi: 'फ़ेन',
     },
     subUnitInMainUnit: 100,
   );
@@ -419,12 +534,16 @@ class CurrencyConfig {
       Language.en: 'indian rupee',
       Language.tr: 'hint rupisi',
       Language.ar: 'روبية هندية',
+      Language.es: 'rupia india',
+      Language.hi: 'रुपया',
     },
     subUnits: {
       Language.fa: 'پایسه',
       Language.en: 'paise',
       Language.tr: 'paise',
       Language.ar: 'بيسة',
+      Language.es: 'paisa',
+      Language.hi: 'पैसा',
     },
     subUnitInMainUnit: 100,
   );
@@ -437,6 +556,8 @@ class CurrencyConfig {
       Language.en: 'won',
       Language.tr: 'won',
       Language.ar: 'وون',
+      Language.es: 'won',
+      Language.hi: 'वॉन',
     },
   );
 
@@ -448,12 +569,16 @@ class CurrencyConfig {
       Language.en: 'pakistani rupee',
       Language.tr: 'pakistan rupisi',
       Language.ar: 'روبية باكستانية',
+      Language.es: 'rupia pakistaní',
+      Language.hi: 'पाकिस्तानी रुपया',
     },
     subUnits: {
       Language.fa: 'پایسه',
       Language.en: 'paisa',
       Language.tr: 'paisa',
       Language.ar: 'بيسة',
+      Language.es: 'paisa',
+      Language.hi: 'पैसा',
     },
     subUnitInMainUnit: 100,
   );
@@ -466,12 +591,16 @@ class CurrencyConfig {
       Language.en: 'taka',
       Language.tr: 'taka',
       Language.ar: 'تاكا',
+      Language.es: 'taka',
+      Language.hi: 'टका',
     },
     subUnits: {
       Language.fa: 'پویشا',
       Language.en: 'poisha',
       Language.tr: 'poisha',
       Language.ar: 'بويشا',
+      Language.es: 'poisha',
+      Language.hi: 'पॉइशा',
     },
     subUnitInMainUnit: 100,
   );

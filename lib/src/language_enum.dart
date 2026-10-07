@@ -10,7 +10,13 @@ enum Language {
   tr('tr', 'Turkish'),
 
   /// Arabic language
-  ar('ar', 'Arabic');
+  ar('ar', 'Arabic'),
+
+  /// Spanish language
+  es('es', 'Spanish'),
+
+  /// Hindi language
+  hi('hi', 'Hindi');
 
   const Language(this.code, this.name);
 
