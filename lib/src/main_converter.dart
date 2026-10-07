@@ -36,42 +36,94 @@ class AmountToWords {
   /// Get the current language
   Language get language => _language;
 
-  /// Convert number to words without currency
+  /// Convert number to words without currency.
+  ///
+  /// Set [allowNegative] to `true` to convert negatives as
+  /// `"minus …"` / `"منفی …"` instead of throwing.
+  ///
+  /// [decimalPlaces] optionally raises precision beyond the default (2).
   String toWords(
     num number, {
     NumberingSystem numberingSystem = NumberingSystem.international,
+    bool allowNegative = false,
+    int? decimalPlaces,
   }) {
-    return _converter.numberToWords(number, numberingSystem: numberingSystem);
+    return _converter.numberToWords(
+      number,
+      numberingSystem: numberingSystem,
+      allowNegative: allowNegative,
+      decimalPlaces: decimalPlaces,
+    );
   }
 
   /// Convert a [BigInt] to words (additive API; does not change [num] signatures).
   String toWordsBigInt(
     BigInt number, {
     NumberingSystem numberingSystem = NumberingSystem.international,
+    bool allowNegative = false,
   }) {
     return _converter.integerToWordsBigInt(
       number,
       numberingSystem: numberingSystem,
+      allowNegative: allowNegative,
     );
   }
 
-  /// Convert amount to words with currency
+  /// Convert amount to words with currency.
+  ///
+  /// Invoice helpers (all optional, default off):
+  /// - [prefix] / [suffix]: wrap the result
+  /// - [only]: append language-specific "only" / "فقط" / …
+  /// - [ignoreZeroCurrency]: return `''` for a zero amount instead of "zero dollars"
   String convert(
     num amount, {
     CurrencyConfig? currency,
     NumberingSystem numberingSystem = NumberingSystem.international,
+    bool allowNegative = false,
+    int? decimalPlaces,
+    String? prefix,
+    String? suffix,
+    bool only = false,
+    bool ignoreZeroCurrency = false,
   }) {
-    return _converter.amountToWords(
+    var result = _converter.amountToWords(
       amount,
       currency: currency,
       numberingSystem: numberingSystem,
+      allowNegative: allowNegative,
+      decimalPlaces: decimalPlaces,
+      ignoreZeroCurrency: ignoreZeroCurrency,
     );
+
+    if (only && result.isNotEmpty) {
+      result = '$result ${_converter.onlyWord}';
+    }
+    if (prefix != null && prefix.isNotEmpty) {
+      result = '$prefix$result';
+    }
+    if (suffix != null && suffix.isNotEmpty) {
+      result = '$result$suffix';
+    }
+    return result;
+  }
+
+  /// Convert an integer to ordinal words (1 → first / اول / …).
+  String toOrdinal(int number) {
+    return _converter.integerToOrdinal(number);
   }
 
   /// Convert number to mixed format (digits + words)
   /// Example: 2566 -> "۲ هزار و ۵۶۶" (Persian), "2 thousand 566" (English)
-  String toMixed(num number, {NumberFormatConfig? formatConfig}) {
-    return _converter.numberToMixed(number, formatConfig: formatConfig);
+  String toMixed(
+    num number, {
+    NumberFormatConfig? formatConfig,
+    bool allowNegative = false,
+  }) {
+    return _converter.numberToMixed(
+      number,
+      formatConfig: formatConfig,
+      allowNegative: allowNegative,
+    );
   }
 
   /// Convert amount to mixed format with currency
@@ -80,11 +132,15 @@ class AmountToWords {
     num amount, {
     CurrencyConfig? currency,
     NumberFormatConfig? formatConfig,
+    bool allowNegative = false,
+    bool ignoreZeroCurrency = false,
   }) {
     return _converter.amountToMixed(
       amount,
       currency: currency,
       formatConfig: formatConfig,
+      allowNegative: allowNegative,
+      ignoreZeroCurrency: ignoreZeroCurrency,
     );
   }
 
@@ -103,10 +159,12 @@ class AmountToWords {
   String integerToWordsBigInt(
     BigInt number, {
     NumberingSystem numberingSystem = NumberingSystem.international,
+    bool allowNegative = false,
   }) {
     return _converter.integerToWordsBigInt(
       number,
       numberingSystem: numberingSystem,
+      allowNegative: allowNegative,
     );
   }
 

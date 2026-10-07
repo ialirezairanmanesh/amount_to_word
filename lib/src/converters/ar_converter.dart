@@ -8,6 +8,12 @@ class ArConverter extends ConverterBase {
   @override
   String get conjunctionWord => 'و';
 
+  @override
+  String get negativeWord => 'سالب';
+
+  @override
+  String get onlyWord => 'فقط';
+
   static const Map<int, String> _ones = {
     0: 'صفر',
     1: 'واحد',
@@ -78,37 +84,71 @@ class ArConverter extends ConverterBase {
     'شانك',
   ];
 
+  /// Masculine ordinals (definite form) for common values.
+  static const Map<int, String> _ordinalSpecial = {
+    1: 'الأول',
+    2: 'الثاني',
+    3: 'الثالث',
+    4: 'الرابع',
+    5: 'الخامس',
+    6: 'السادس',
+    7: 'السابع',
+    8: 'الثامن',
+    9: 'التاسع',
+    10: 'العاشر',
+    11: 'الحادي عشر',
+    12: 'الثاني عشر',
+    13: 'الثالث عشر',
+    14: 'الرابع عشر',
+    15: 'الخامس عشر',
+    16: 'السادس عشر',
+    17: 'السابع عشر',
+    18: 'الثامن عشر',
+    19: 'التاسع عشر',
+    20: 'العشرون',
+    30: 'الثلاثون',
+    40: 'الأربعون',
+    50: 'الخمسون',
+    60: 'الستون',
+    70: 'السبعون',
+    80: 'الثمانون',
+    90: 'التسعون',
+    100: 'المائة',
+  };
+
   @override
   String numberToWords(
     num number, {
     NumberingSystem numberingSystem = NumberingSystem.international,
+    bool allowNegative = false,
+    int? decimalPlaces,
   }) {
-    if (number < 0) {
-      throw ArgumentError('Negative numbers are not supported');
-    }
-    if (!isValidNumber(number)) {
-      return '';
-    }
+    return withOptionalNegative(
+      number,
+      allowNegative: allowNegative,
+      convertAbsolute: (abs) {
+        if (!isValidNumber(abs)) return '';
+        if (abs == 0) return _ones[0]!;
 
-    if (number == 0) return _ones[0]!;
+        final parts = splitNumber(abs, maxDecimalPlaces: decimalPlaces);
+        final integerPart = parts['integer'] as int;
+        final decimalPart = parts['decimal'] as String?;
 
-    final parts = splitNumber(number);
-    final integerPart = parts['integer'] as int;
-    final decimalPart = parts['decimal'] as String?;
+        var result = integerToWords(
+          integerPart,
+          numberingSystem: numberingSystem,
+        );
 
-    String result = integerToWords(
-      integerPart,
-      numberingSystem: numberingSystem,
+        if (decimalPart != null && decimalPart.isNotEmpty) {
+          final decimalWords = decimalToWords(decimalPart);
+          if (decimalWords.isNotEmpty) {
+            result += ' $conjunctionWord $decimalWords';
+          }
+        }
+
+        return result;
+      },
     );
-
-    if (decimalPart != null && decimalPart.isNotEmpty) {
-      final decimalWords = decimalToWords(decimalPart);
-      if (decimalWords.isNotEmpty) {
-        result += ' $conjunctionWord $decimalWords';
-      }
-    }
-
-    return result;
   }
 
   @override
@@ -116,61 +156,66 @@ class ArConverter extends ConverterBase {
     num amount, {
     CurrencyConfig? currency,
     NumberingSystem numberingSystem = NumberingSystem.international,
+    bool allowNegative = false,
+    int? decimalPlaces,
+    bool ignoreZeroCurrency = false,
   }) {
-    if (amount < 0) {
-      throw ArgumentError('Negative numbers are not supported');
-    }
-    if (!isValidNumber(amount)) {
-      return '';
-    }
+    return withOptionalNegative(
+      amount,
+      allowNegative: allowNegative,
+      convertAbsolute: (abs) {
+        if (!isValidNumber(abs)) return '';
 
-    if (currency == null) {
-      return numberToWords(amount, numberingSystem: numberingSystem);
-    }
-
-    final parts = splitNumber(amount);
-    final integerPart = parts['integer'] as int;
-    final decimalPart = parts['decimal'] as String?;
-
-    String result = '';
-
-    final mainUnit = currency.getMainUnit(Language.ar, count: integerPart);
-    if (integerPart > 0) {
-      result =
-          '${integerToWords(integerPart, numberingSystem: numberingSystem)} $mainUnit';
-    }
-
-    if (decimalPart != null && decimalPart.isNotEmpty && currency.hasSubUnit) {
-      final precision = _decimalDigitsForCurrency(currency);
-      final padded =
-          decimalPart.padRight(precision, '0').substring(0, precision);
-      final decimalValue = int.parse(padded);
-      if (decimalValue > 0) {
-        final subUnit = currency.getSubUnit(Language.ar, count: decimalValue);
-        if (subUnit != null) {
-          final decimalWords = integerToWords(decimalValue);
-          if (result.isNotEmpty) {
-            result += ' $conjunctionWord ';
-          }
-          result += '$decimalWords $subUnit';
+        if (currency == null) {
+          return numberToWords(
+            abs,
+            numberingSystem: numberingSystem,
+            decimalPlaces: decimalPlaces,
+          );
         }
-      }
-    }
 
-    return result.isEmpty
-        ? 'صفر ${currency.getMainUnit(Language.ar, count: 0)}'
-        : result;
-  }
+        final places = decimalPlaces ??
+            ConverterBase.decimalPlacesForSubUnit(currency.subUnitInMainUnit);
+        final parts = splitNumber(
+          abs,
+          maxDecimalPlaces: places > 0 ? places : 2,
+        );
+        final integerPart = parts['integer'] as int;
+        final decimalPart = parts['decimal'] as String?;
 
-  int _decimalDigitsForCurrency(CurrencyConfig currency) {
-    // Approximate digit count from subUnitInMainUnit (100 -> 2, 1000 -> 3)
-    var ratio = currency.subUnitInMainUnit;
-    var digits = 0;
-    while (ratio > 1) {
-      ratio ~/= 10;
-      digits++;
-    }
-    return digits == 0 ? 2 : digits;
+        var result = '';
+        final mainUnit = currency.getMainUnit(Language.ar, count: integerPart);
+        if (integerPart > 0) {
+          result =
+              '${integerToWords(integerPart, numberingSystem: numberingSystem)} $mainUnit';
+        }
+
+        if (decimalPart != null &&
+            decimalPart.isNotEmpty &&
+            currency.hasSubUnit &&
+            places > 0) {
+          final decimalValue =
+              ConverterBase.decimalToSubUnitValue(decimalPart, places);
+          if (decimalValue > 0) {
+            final subUnit =
+                currency.getSubUnit(Language.ar, count: decimalValue);
+            if (subUnit != null) {
+              final decimalWords = integerToWords(decimalValue);
+              if (result.isNotEmpty) {
+                result += ' $conjunctionWord ';
+              }
+              result += '$decimalWords $subUnit';
+            }
+          }
+        }
+
+        if (result.isEmpty) {
+          if (ignoreZeroCurrency) return '';
+          return 'صفر ${currency.getMainUnit(Language.ar, count: 0)}';
+        }
+        return result;
+      },
+    );
   }
 
   @override
@@ -190,17 +235,45 @@ class ArConverter extends ConverterBase {
   String integerToWordsBigInt(
     BigInt number, {
     NumberingSystem numberingSystem = NumberingSystem.international,
+    bool allowNegative = false,
   }) {
-    if (number < BigInt.zero) {
-      throw ArgumentError('Negative numbers are not supported');
-    }
-    if (!isValidBigInt(number)) return '';
-    if (number == BigInt.zero) return _ones[0]!;
-
-    return _convertGroups(
-      ScaleSplitter.groups(number, numberingSystem),
-      numberingSystem,
+    return withOptionalNegativeBigInt(
+      number,
+      allowNegative: allowNegative,
+      convertAbsolute: (abs) {
+        if (!isValidBigInt(abs)) return '';
+        if (abs == BigInt.zero) return _ones[0]!;
+        return _convertGroups(
+          ScaleSplitter.groups(abs, numberingSystem),
+          numberingSystem,
+        );
+      },
     );
+  }
+
+  @override
+  String integerToOrdinal(int number) {
+    if (number < 0) {
+      throw ArgumentError('Negative ordinals are not supported');
+    }
+    if (number == 0) return 'الصفر';
+    if (_ordinalSpecial.containsKey(number)) {
+      return _ordinalSpecial[number]!;
+    }
+
+    // 21–99 compound ordinals
+    if (number > 20 && number < 100) {
+      final ones = number % 10;
+      final tens = number - ones;
+      if (ones == 0) return _ordinalSpecial[tens]!;
+      final onesOrd = ones == 1 ? 'الحادي' : _ordinalSpecial[ones]!;
+      return '$onesOrd و${_ordinalSpecial[tens]!}';
+    }
+
+    // Larger: prefix ال to cardinal (pragmatic fallback)
+    final cardinal = integerToWords(number);
+    if (cardinal.startsWith('ال')) return cardinal;
+    return 'ال$cardinal';
   }
 
   String _convertGroups(List<int> groups, NumberingSystem system) {
@@ -224,7 +297,6 @@ class ArConverter extends ConverterBase {
     return words.join(' $conjunctionWord ');
   }
 
-  /// Build "ألف / ألفان / ثلاثة آلاف / أحد عشر ألف" style phrases
   String _scalePhrase(
     int group,
     int scaleIndex,
@@ -233,7 +305,6 @@ class ArConverter extends ConverterBase {
   ) {
     final scale = scales[scaleIndex];
 
-    // Dual/plural grammar for international thousands only
     if (system == NumberingSystem.international && scaleIndex == 1) {
       if (group == 1) return 'ألف';
       if (group == 2) return 'ألفان';
@@ -243,7 +314,6 @@ class ArConverter extends ConverterBase {
       return '${_convertThreeDigits(group)} ألف';
     }
 
-    // Million / billion / indian scales / ...
     if (group == 1) return scale;
     if (group == 2) return 'اثنان $scale';
     return '${_convertThreeDigits(group)} $scale';
@@ -268,7 +338,6 @@ class ArConverter extends ConverterBase {
     return parts.join(' $conjunctionWord ');
   }
 
-  /// Arabic: ones before tens for 21–99 (واحد وعشرون)
   String _convertTwoDigits(int number) {
     if (number < 10) return _ones[number]!;
     if (number <= 19) return _teens[number]!;
@@ -283,27 +352,38 @@ class ArConverter extends ConverterBase {
   String decimalToWords(String decimalPart) {
     if (decimalPart.isEmpty) return '';
 
-    final paddedDecimal = decimalPart.padRight(2, '0').substring(0, 2);
-    final decimalValue = int.parse(paddedDecimal);
+    if (decimalPart.length <= 2) {
+      final paddedDecimal = decimalPart.padRight(2, '0').substring(0, 2);
+      final decimalValue = int.parse(paddedDecimal);
+      if (decimalValue == 0) return '';
+      final words = integerToWords(decimalValue);
+      final unit = decimalPart.length == 1
+          ? (decimalValue == 1 ? 'عشر' : 'أعشار')
+          : (decimalValue == 1 ? 'جزء من مائة' : 'جزء من مائة');
+      return '$words $unit';
+    }
+
+    final limited =
+        decimalPart.length > 3 ? decimalPart.substring(0, 3) : decimalPart;
+    final decimalValue = int.parse(limited);
     if (decimalValue == 0) return '';
-
-    final words = integerToWords(decimalValue);
-    final unit = decimalPart.length == 1
-        ? (decimalValue == 1 ? 'عشر' : 'أعشار')
-        : (decimalValue == 1 ? 'جزء من مائة' : 'جزء من مائة');
-
-    return '$words $unit';
+    return '${integerToWords(decimalValue)} جزء من ألف';
   }
 
   @override
-  String numberToMixed(num number, {NumberFormatConfig? formatConfig}) {
-    if (number < 0) {
-      throw ArgumentError('Negative numbers are not supported');
-    }
-    if (!isValidNumber(number)) {
-      return '';
-    }
-    return numberToMixedDefault(number, formatConfig: formatConfig);
+  String numberToMixed(
+    num number, {
+    NumberFormatConfig? formatConfig,
+    bool allowNegative = false,
+  }) {
+    return withOptionalNegative(
+      number,
+      allowNegative: allowNegative,
+      convertAbsolute: (abs) {
+        if (!isValidNumber(abs)) return '';
+        return numberToMixedDefault(abs, formatConfig: formatConfig);
+      },
+    );
   }
 
   @override
@@ -311,17 +391,21 @@ class ArConverter extends ConverterBase {
     num amount, {
     CurrencyConfig? currency,
     NumberFormatConfig? formatConfig,
+    bool allowNegative = false,
+    bool ignoreZeroCurrency = false,
   }) {
-    if (amount < 0) {
-      throw ArgumentError('Negative numbers are not supported');
-    }
-    if (!isValidNumber(amount)) {
-      return '';
-    }
-    return amountToMixedDefault(
+    return withOptionalNegative(
       amount,
-      currency: currency,
-      formatConfig: formatConfig,
+      allowNegative: allowNegative,
+      convertAbsolute: (abs) {
+        if (!isValidNumber(abs)) return '';
+        return amountToMixedDefault(
+          abs,
+          currency: currency,
+          formatConfig: formatConfig,
+          ignoreZeroCurrency: ignoreZeroCurrency,
+        );
+      },
     );
   }
 }

@@ -4,6 +4,7 @@ export 'src/language_enum.dart';
 export 'src/main_converter.dart';
 export 'src/number_format.dart';
 export 'src/utils/number_formatter.dart';
+export 'src/utils/numeric_string_parser.dart';
 export 'src/utils/scale_splitter.dart';
 export 'src/extensions.dart';
 export 'src/converters/fa_converter.dart';

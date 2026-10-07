@@ -1,6 +1,6 @@
 name: amount_to_word
-description: Convert numbers and amounts to words in Persian, English, Turkish, and Arabic with currency support, mixed formats, Indian numbering, BigInt, and convenient extensions.
-version: 2.2.0
+description: Convert numbers and amounts to words in Persian, English, Turkish, and Arabic with currency support, ordinals, invoice options, Indian numbering, BigInt, and convenient extensions.
+version: 2.3.0
 homepage: https://github.com/ialirezairanmanesh/amount_to_word
 repository: https://github.com/ialirezairanmanesh/amount_to_word
 issue_tracker: https://github.com/ialirezairanmanesh/amount_to_word/issues

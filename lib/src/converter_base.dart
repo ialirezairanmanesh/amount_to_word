@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:amount_to_word/src/language_enum.dart';
 
 import 'currency_config.dart';
@@ -14,6 +16,8 @@ abstract class ConverterBase {
   String numberToWords(
     num number, {
     NumberingSystem numberingSystem = NumberingSystem.international,
+    bool allowNegative = false,
+    int? decimalPlaces,
   });
 
   /// Convert amount to words with currency
@@ -21,17 +25,26 @@ abstract class ConverterBase {
     num amount, {
     CurrencyConfig? currency,
     NumberingSystem numberingSystem = NumberingSystem.international,
+    bool allowNegative = false,
+    int? decimalPlaces,
+    bool ignoreZeroCurrency = false,
   });
 
   /// Convert number to mixed format (digits + words)
   /// Example: 2566 -> "۲ هزار و ۵۶۶" (Persian), "2 thousand 566" (English)
-  String numberToMixed(num number, {NumberFormatConfig? formatConfig});
+  String numberToMixed(
+    num number, {
+    NumberFormatConfig? formatConfig,
+    bool allowNegative = false,
+  });
 
   /// Convert amount to mixed format with currency
   String amountToMixed(
     num amount, {
     CurrencyConfig? currency,
     NumberFormatConfig? formatConfig,
+    bool allowNegative = false,
+    bool ignoreZeroCurrency = false,
   });
 
   /// Convert integer part to words
@@ -44,13 +57,23 @@ abstract class ConverterBase {
   String integerToWordsBigInt(
     BigInt number, {
     NumberingSystem numberingSystem = NumberingSystem.international,
+    bool allowNegative = false,
   });
+
+  /// Convert integer to ordinal words (1 → first / اول / …).
+  String integerToOrdinal(int number);
 
   /// Convert decimal part to words
   String decimalToWords(String decimalPart);
 
   /// Get conjunction word (e.g., 'و' in Persian, 'and' in English)
   String get conjunctionWord;
+
+  /// Word used before negative amounts when [allowNegative] is true.
+  String get negativeWord;
+
+  /// Invoice "only" suffix word (e.g. English "only", Persian "فقط").
+  String get onlyWord;
 
   /// Validate if number is within supported range
   bool isValidNumber(num number) {
@@ -60,13 +83,54 @@ abstract class ConverterBase {
   /// Validate BigInt range (allows larger values than [isValidNumber])
   bool isValidBigInt(BigInt number) {
     // Up to 10^30 − 1 (covers indian shankh / international nonillion-ish)
-    return number >= BigInt.zero &&
-        number < BigInt.from(10).pow(30);
+    return number >= BigInt.zero && number < BigInt.from(10).pow(30);
   }
 
-  /// Split number into integer and decimal parts
-  Map<String, dynamic> splitNumber(num number) {
-    final str = number.toString();
+  /// Number of decimal digits implied by [subUnitInMainUnit] (100 → 2, 1000 → 3).
+  static int decimalPlacesForSubUnit(int subUnitInMainUnit) {
+    if (subUnitInMainUnit <= 1) return 0;
+    return math.max(0, (math.log(subUnitInMainUnit) / math.ln10).round());
+  }
+
+  /// Shared negative handling for cardinal conversion.
+  String withOptionalNegative(
+    num number, {
+    required bool allowNegative,
+    required String Function(num absolute) convertAbsolute,
+  }) {
+    if (number < 0) {
+      if (!allowNegative) {
+        throw ArgumentError('Negative numbers are not supported');
+      }
+      return '$negativeWord ${convertAbsolute(-number)}';
+    }
+    return convertAbsolute(number);
+  }
+
+  /// Shared negative handling for [BigInt].
+  String withOptionalNegativeBigInt(
+    BigInt number, {
+    required bool allowNegative,
+    required String Function(BigInt absolute) convertAbsolute,
+  }) {
+    if (number < BigInt.zero) {
+      if (!allowNegative) {
+        throw ArgumentError('Negative numbers are not supported');
+      }
+      return '$negativeWord ${convertAbsolute(-number)}';
+    }
+    return convertAbsolute(number);
+  }
+
+  /// Split number into integer and decimal parts.
+  ///
+  /// [maxDecimalPlaces] defaults to 2. Extra digits are truncated (same as
+  /// 2.0.x) so existing outputs stay stable. Floating-point noise and
+  /// scientific notation are normalized first without changing short
+  /// decimals like `10.5`.
+  Map<String, dynamic> splitNumber(num number, {int? maxDecimalPlaces}) {
+    final maxPlaces = maxDecimalPlaces ?? 2;
+    final str = _stableNumberString(number.abs());
     final parts = str.split('.');
 
     final integerPart = int.parse(parts[0]);
@@ -74,18 +138,48 @@ abstract class ConverterBase {
 
     if (parts.length > 1) {
       decimalPart = parts[1];
-      // Limit decimal places to avoid very long words
-      if (decimalPart.length > 2) {
-        decimalPart = decimalPart.substring(0, 2);
+
+      if (decimalPart.length > maxPlaces) {
+        decimalPart = decimalPart.substring(0, maxPlaces);
       }
 
-      // If decimal part contains only zeros, set it to null
       if (decimalPart.replaceAll('0', '').isEmpty) {
         decimalPart = null;
       }
     }
 
     return {'integer': integerPart, 'decimal': decimalPart};
+  }
+
+  /// Normalize double/int string form (handles scientific + float noise).
+  static String _stableNumberString(num number) {
+    var s = number.toString();
+    if (s.contains('e') || s.contains('E')) {
+      s = number.toStringAsFixed(12);
+      s = s.replaceFirst(RegExp(r'0+$'), '');
+      s = s.replaceFirst(RegExp(r'\.$'), '');
+      if (s.isEmpty) s = '0';
+      return s;
+    }
+    if (s.contains('.')) {
+      final dec = s.split('.')[1];
+      if (dec.length > 10) {
+        s = number.toStringAsFixed(10);
+        s = s.replaceFirst(RegExp(r'0+$'), '');
+        s = s.replaceFirst(RegExp(r'\.$'), '');
+      }
+    }
+    return s;
+  }
+
+  /// Scale fractional digits to an integer sub-unit count.
+  static int decimalToSubUnitValue(String decimalPart, int places) {
+    if (places <= 0) return 0;
+    var digits = decimalPart;
+    if (digits.length > places) {
+      digits = digits.substring(0, places);
+    }
+    return int.parse(digits.padRight(places, '0').substring(0, places));
   }
 
   /// Default implementation for mixed format
@@ -264,12 +358,14 @@ abstract class ConverterBase {
     num amount, {
     CurrencyConfig? currency,
     NumberFormatConfig? formatConfig,
+    bool ignoreZeroCurrency = false,
   }) {
     if (currency == null) {
       return numberToMixedDefault(amount, formatConfig: formatConfig);
     }
 
-    final parts = splitNumber(amount);
+    final places = decimalPlacesForSubUnit(currency.subUnitInMainUnit);
+    final parts = splitNumber(amount, maxDecimalPlaces: places > 0 ? places : 2);
     final integerPart = parts['integer'] as int;
     final decimalPart = parts['decimal'] as String?;
 
@@ -286,8 +382,8 @@ abstract class ConverterBase {
     }
 
     // Sub unit if exists
-    if (decimalPart != null && decimalPart.isNotEmpty) {
-      final decimalValue = int.parse(decimalPart.padRight(2, '0'));
+    if (decimalPart != null && decimalPart.isNotEmpty && places > 0) {
+      final decimalValue = decimalToSubUnitValue(decimalPart, places);
       if (decimalValue > 0) {
         final subUnit = currency.getSubUnit(language, count: decimalValue);
         if (subUnit != null) {
@@ -303,8 +399,10 @@ abstract class ConverterBase {
       }
     }
 
-    return result.isEmpty
-        ? '${NumberFormatter.toLanguageDigits('0', language)} $mainUnit'
-        : result;
+    if (result.isEmpty) {
+      if (ignoreZeroCurrency) return '';
+      return '${NumberFormatter.toLanguageDigits('0', language)} $mainUnit';
+    }
+    return result;
   }
 }

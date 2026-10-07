@@ -8,6 +8,12 @@ class TrConverter extends ConverterBase {
   @override
   String get conjunctionWord => 've';
 
+  @override
+  String get negativeWord => 'eksi';
+
+  @override
+  String get onlyWord => 'sadece';
+
   static const Map<int, String> _ones = {
     0: 'sıfır',
     1: 'bir',
@@ -58,7 +64,7 @@ class TrConverter extends ConverterBase {
   };
 
   static const List<String> _internationalScales = [
-    '', // units
+    '',
     'bin',
     'milyon',
     'milyar',
@@ -78,37 +84,61 @@ class TrConverter extends ConverterBase {
     'shankh',
   ];
 
+  static const Map<int, String> _ordinalSpecial = {
+    1: 'birinci',
+    2: 'ikinci',
+    3: 'üçüncü',
+    4: 'dördüncü',
+    5: 'beşinci',
+    6: 'altıncı',
+    7: 'yedinci',
+    8: 'sekizinci',
+    9: 'dokuzuncu',
+    10: 'onuncu',
+    20: 'yirminci',
+    30: 'otuzuncu',
+    40: 'kırkıncı',
+    50: 'ellinci',
+    60: 'altmışıncı',
+    70: 'yetmişinci',
+    80: 'sekseninci',
+    90: 'doksanıncı',
+    100: 'yüzüncü',
+  };
+
   @override
   String numberToWords(
     num number, {
     NumberingSystem numberingSystem = NumberingSystem.international,
+    bool allowNegative = false,
+    int? decimalPlaces,
   }) {
-    if (number < 0) {
-      throw ArgumentError('Negative numbers are not supported');
-    }
-    if (!isValidNumber(number)) {
-      return '';
-    }
+    return withOptionalNegative(
+      number,
+      allowNegative: allowNegative,
+      convertAbsolute: (abs) {
+        if (!isValidNumber(abs)) return '';
+        if (abs == 0) return _ones[0]!;
 
-    if (number == 0) return _ones[0]!;
+        final parts = splitNumber(abs, maxDecimalPlaces: decimalPlaces);
+        final integerPart = parts['integer'] as int;
+        final decimalPart = parts['decimal'] as String?;
 
-    final parts = splitNumber(number);
-    final integerPart = parts['integer'] as int;
-    final decimalPart = parts['decimal'] as String?;
+        var result = integerToWords(
+          integerPart,
+          numberingSystem: numberingSystem,
+        );
 
-    String result = integerToWords(
-      integerPart,
-      numberingSystem: numberingSystem,
+        if (decimalPart != null && decimalPart.isNotEmpty) {
+          final decimalWords = decimalToWords(decimalPart);
+          if (decimalWords.isNotEmpty) {
+            result += ' $conjunctionWord $decimalWords';
+          }
+        }
+
+        return result;
+      },
     );
-
-    if (decimalPart != null && decimalPart.isNotEmpty) {
-      final decimalWords = decimalToWords(decimalPart);
-      if (decimalWords.isNotEmpty) {
-        result += ' $conjunctionWord $decimalWords';
-      }
-    }
-
-    return result;
   }
 
   @override
@@ -116,49 +146,63 @@ class TrConverter extends ConverterBase {
     num amount, {
     CurrencyConfig? currency,
     NumberingSystem numberingSystem = NumberingSystem.international,
+    bool allowNegative = false,
+    int? decimalPlaces,
+    bool ignoreZeroCurrency = false,
   }) {
-    if (amount < 0) {
-      throw ArgumentError('Negative numbers are not supported');
-    }
-    if (!isValidNumber(amount)) {
-      return '';
-    }
+    return withOptionalNegative(
+      amount,
+      allowNegative: allowNegative,
+      convertAbsolute: (abs) {
+        if (!isValidNumber(abs)) return '';
 
-    if (currency == null) {
-      return numberToWords(amount, numberingSystem: numberingSystem);
-    }
-
-    final parts = splitNumber(amount);
-    final integerPart = parts['integer'] as int;
-    final decimalPart = parts['decimal'] as String?;
-
-    String result = '';
-
-    // Main unit - Turkish
-    final mainUnit = currency.getMainUnit(Language.tr, count: integerPart);
-    if (integerPart > 0) {
-      result =
-          '${integerToWords(integerPart, numberingSystem: numberingSystem)} $mainUnit';
-    }
-
-    // Sub unit - only if currency has subUnit
-    if (decimalPart != null && decimalPart.isNotEmpty) {
-      final decimalValue = int.parse(decimalPart.padRight(2, '0'));
-      if (decimalValue > 0) {
-        final subUnit = currency.getSubUnit(Language.tr, count: decimalValue);
-        if (subUnit != null) {
-          final decimalWords = integerToWords(decimalValue);
-          if (result.isNotEmpty) {
-            result += ' $conjunctionWord ';
-          }
-          result += '$decimalWords $subUnit';
+        if (currency == null) {
+          return numberToWords(
+            abs,
+            numberingSystem: numberingSystem,
+            decimalPlaces: decimalPlaces,
+          );
         }
-      }
-    }
 
-    return result.isEmpty
-        ? 'sıfır ${currency.getMainUnit(Language.tr, count: 0)}'
-        : result;
+        final places = decimalPlaces ??
+            ConverterBase.decimalPlacesForSubUnit(currency.subUnitInMainUnit);
+        final parts = splitNumber(
+          abs,
+          maxDecimalPlaces: places > 0 ? places : 2,
+        );
+        final integerPart = parts['integer'] as int;
+        final decimalPart = parts['decimal'] as String?;
+
+        var result = '';
+        final mainUnit = currency.getMainUnit(Language.tr, count: integerPart);
+        if (integerPart > 0) {
+          result =
+              '${integerToWords(integerPart, numberingSystem: numberingSystem)} $mainUnit';
+        }
+
+        if (decimalPart != null && decimalPart.isNotEmpty && places > 0) {
+          final decimalValue =
+              ConverterBase.decimalToSubUnitValue(decimalPart, places);
+          if (decimalValue > 0) {
+            final subUnit =
+                currency.getSubUnit(Language.tr, count: decimalValue);
+            if (subUnit != null) {
+              final decimalWords = integerToWords(decimalValue);
+              if (result.isNotEmpty) {
+                result += ' $conjunctionWord ';
+              }
+              result += '$decimalWords $subUnit';
+            }
+          }
+        }
+
+        if (result.isEmpty) {
+          if (ignoreZeroCurrency) return '';
+          return 'sıfır ${currency.getMainUnit(Language.tr, count: 0)}';
+        }
+        return result;
+      },
+    );
   }
 
   @override
@@ -179,17 +223,67 @@ class TrConverter extends ConverterBase {
   String integerToWordsBigInt(
     BigInt number, {
     NumberingSystem numberingSystem = NumberingSystem.international,
+    bool allowNegative = false,
   }) {
-    if (number < BigInt.zero) {
-      throw ArgumentError('Negative numbers are not supported');
-    }
-    if (!isValidBigInt(number)) return '';
-    if (number == BigInt.zero) return _ones[0]!;
-
-    return _convertGroups(
-      ScaleSplitter.groups(number, numberingSystem),
-      numberingSystem,
+    return withOptionalNegativeBigInt(
+      number,
+      allowNegative: allowNegative,
+      convertAbsolute: (abs) {
+        if (!isValidBigInt(abs)) return '';
+        if (abs == BigInt.zero) return _ones[0]!;
+        return _convertGroups(
+          ScaleSplitter.groups(abs, numberingSystem),
+          numberingSystem,
+        );
+      },
     );
+  }
+
+  @override
+  String integerToOrdinal(int number) {
+    if (number < 0) {
+      throw ArgumentError('Negative ordinals are not supported');
+    }
+    if (number == 0) return 'sıfırıncı';
+    if (_ordinalSpecial.containsKey(number)) {
+      return _ordinalSpecial[number]!;
+    }
+
+    // Compound: convert cardinal then ordinalize last word via vowel harmony
+    final cardinal = integerToWords(number);
+    final parts = cardinal.split(' ');
+    final last = parts.removeLast();
+    parts.add(_ordinalSuffixFor(last));
+    return parts.join(' ');
+  }
+
+  String _ordinalSuffixFor(String word) {
+    // Known whole-word overrides
+    for (final entry in _ordinalSpecial.entries) {
+      if (integerToWords(entry.key) == word) return entry.value;
+    }
+
+    // Vowel harmony: last vowel determines -inci / -ıncı / -uncu / -üncü
+    const frontUnrounded = {'e', 'i'};
+    const backUnrounded = {'a', 'ı'};
+    const frontRounded = {'ö', 'ü'};
+    const backRounded = {'o', 'u'};
+
+    String? lastVowel;
+    for (var i = word.length - 1; i >= 0; i--) {
+      final ch = word[i];
+      if ('aeıioöuü'.contains(ch)) {
+        lastVowel = ch;
+        break;
+      }
+    }
+
+    if (lastVowel == null) return '${word}inci';
+    if (frontUnrounded.contains(lastVowel)) return '${word}inci';
+    if (backUnrounded.contains(lastVowel)) return '${word}ıncı';
+    if (frontRounded.contains(lastVowel)) return '${word}üncü';
+    if (backRounded.contains(lastVowel)) return '${word}uncu';
+    return '${word}inci';
   }
 
   String _convertGroups(List<int> groups, NumberingSystem system) {
@@ -204,7 +298,6 @@ class TrConverter extends ConverterBase {
       final groupWords = _convertThreeDigits(group);
 
       if (i > 0 && i < scales.length) {
-        // Türkçe'de "bir bin" değil "bin" deriz (international thousand only)
         if (system == NumberingSystem.international && group == 1 && i == 1) {
           words.add(scales[i]);
         } else {
@@ -224,30 +317,24 @@ class TrConverter extends ConverterBase {
 
     final words = <String>[];
 
-    // Yüzler
     final hundreds = number ~/ 100;
     if (hundreds > 0) {
       if (hundreds == 1) {
-        words.add('yüz'); // "bir yüz" değil "yüz"
+        words.add('yüz');
       } else {
         words.add(_hundreds[hundreds * 100]!);
       }
     }
 
-    // Kalan (onlar ve birler)
     final remainder = number % 100;
 
     if (remainder >= 10 && remainder <= 19) {
-      // 10-19 arası sayılar
       words.add(_teens[remainder]!);
     } else {
-      // Onlar
       final tens = remainder ~/ 10;
       if (tens > 0) {
         words.add(_tens[tens * 10]!);
       }
-
-      // Birler
       final ones = remainder % 10;
       if (ones > 0) {
         words.add(_ones[ones]!);
@@ -261,39 +348,36 @@ class TrConverter extends ConverterBase {
   String decimalToWords(String decimalPart) {
     if (decimalPart.isEmpty) return '';
 
-    // Ondalık kısmı tamsayıya çevir
-    final paddedDecimal = decimalPart.padRight(2, '0').substring(0, 2);
-    final decimalValue = int.parse(paddedDecimal);
-
-    if (decimalValue == 0) return '';
-
-    final words = integerToWords(decimalValue);
-
-    // Ondalık birimini belirle
-    String unit;
-    switch (decimalPart.length) {
-      case 1:
-        unit = decimalValue == 1 ? 'onda' : 'onda';
-        break;
-      case 2:
-        unit = decimalValue == 1 ? 'yüzde' : 'yüzde';
-        break;
-      default:
-        unit = 'yüzde';
+    if (decimalPart.length <= 2) {
+      final paddedDecimal = decimalPart.padRight(2, '0').substring(0, 2);
+      final decimalValue = int.parse(paddedDecimal);
+      if (decimalValue == 0) return '';
+      final words = integerToWords(decimalValue);
+      final unit = decimalPart.length == 1 ? 'onda' : 'yüzde';
+      return '$words $unit';
     }
 
-    return '$words $unit';
+    final limited =
+        decimalPart.length > 3 ? decimalPart.substring(0, 3) : decimalPart;
+    final decimalValue = int.parse(limited);
+    if (decimalValue == 0) return '';
+    return '${integerToWords(decimalValue)} binde';
   }
 
   @override
-  String numberToMixed(num number, {NumberFormatConfig? formatConfig}) {
-    if (number < 0) {
-      throw ArgumentError('Negative numbers are not supported');
-    }
-    if (!isValidNumber(number)) {
-      return '';
-    }
-    return numberToMixedDefault(number, formatConfig: formatConfig);
+  String numberToMixed(
+    num number, {
+    NumberFormatConfig? formatConfig,
+    bool allowNegative = false,
+  }) {
+    return withOptionalNegative(
+      number,
+      allowNegative: allowNegative,
+      convertAbsolute: (abs) {
+        if (!isValidNumber(abs)) return '';
+        return numberToMixedDefault(abs, formatConfig: formatConfig);
+      },
+    );
   }
 
   @override
@@ -301,17 +385,21 @@ class TrConverter extends ConverterBase {
     num amount, {
     CurrencyConfig? currency,
     NumberFormatConfig? formatConfig,
+    bool allowNegative = false,
+    bool ignoreZeroCurrency = false,
   }) {
-    if (amount < 0) {
-      throw ArgumentError('Negative numbers are not supported');
-    }
-    if (!isValidNumber(amount)) {
-      return '';
-    }
-    return amountToMixedDefault(
+    return withOptionalNegative(
       amount,
-      currency: currency,
-      formatConfig: formatConfig,
+      allowNegative: allowNegative,
+      convertAbsolute: (abs) {
+        if (!isValidNumber(abs)) return '';
+        return amountToMixedDefault(
+          abs,
+          currency: currency,
+          formatConfig: formatConfig,
+          ignoreZeroCurrency: ignoreZeroCurrency,
+        );
+      },
     );
   }
 }

@@ -8,6 +8,12 @@ class EnConverter extends ConverterBase {
   @override
   String get conjunctionWord => 'and';
 
+  @override
+  String get negativeWord => 'minus';
+
+  @override
+  String get onlyWord => 'only';
+
   static const Map<int, String> _ones = {
     0: 'zero',
     1: 'one',
@@ -70,37 +76,76 @@ class EnConverter extends ConverterBase {
     'shankh',
   ];
 
+  static const Map<String, String> _ordinalOnes = {
+    'zero': 'zeroth',
+    'one': 'first',
+    'two': 'second',
+    'three': 'third',
+    'four': 'fourth',
+    'five': 'fifth',
+    'six': 'sixth',
+    'seven': 'seventh',
+    'eight': 'eighth',
+    'nine': 'ninth',
+  };
+
+  static const Map<String, String> _ordinalTeens = {
+    'ten': 'tenth',
+    'eleven': 'eleventh',
+    'twelve': 'twelfth',
+    'thirteen': 'thirteenth',
+    'fourteen': 'fourteenth',
+    'fifteen': 'fifteenth',
+    'sixteen': 'sixteenth',
+    'seventeen': 'seventeenth',
+    'eighteen': 'eighteenth',
+    'nineteen': 'nineteenth',
+  };
+
+  static const Map<String, String> _ordinalTens = {
+    'twenty': 'twentieth',
+    'thirty': 'thirtieth',
+    'forty': 'fortieth',
+    'fifty': 'fiftieth',
+    'sixty': 'sixtieth',
+    'seventy': 'seventieth',
+    'eighty': 'eightieth',
+    'ninety': 'ninetieth',
+  };
+
   @override
   String numberToWords(
     num number, {
     NumberingSystem numberingSystem = NumberingSystem.international,
+    bool allowNegative = false,
+    int? decimalPlaces,
   }) {
-    if (number < 0) {
-      throw ArgumentError('Negative numbers are not supported');
-    }
-    if (!isValidNumber(number)) {
-      return '';
-    }
+    return withOptionalNegative(
+      number,
+      allowNegative: allowNegative,
+      convertAbsolute: (abs) {
+        if (!isValidNumber(abs)) return '';
+        if (abs == 0) return _ones[0]!;
 
-    if (number == 0) return _ones[0]!;
+        final parts = splitNumber(abs, maxDecimalPlaces: decimalPlaces);
+        final integerPart = parts['integer'] as int;
+        final decimalPart = parts['decimal'] as String?;
 
-    final parts = splitNumber(number);
-    final integerPart = parts['integer'] as int;
-    final decimalPart = parts['decimal'] as String?;
+        var result = integerToWords(
+          integerPart,
+          numberingSystem: numberingSystem,
+        );
 
-    String result = integerToWords(
-      integerPart,
-      numberingSystem: numberingSystem,
+        if (decimalPart != null && decimalPart.isNotEmpty) {
+          final decimalWords = decimalToWords(decimalPart);
+          if (decimalWords.isNotEmpty) {
+            result += ' $conjunctionWord $decimalWords';
+          }
+        }
+
+        return result;
+      },
     );
-
-    if (decimalPart != null && decimalPart.isNotEmpty) {
-      final decimalWords = decimalToWords(decimalPart);
-      if (decimalWords.isNotEmpty) {
-        result += ' $conjunctionWord $decimalWords';
-      }
-    }
-
-    return result;
   }
 
   @override
@@ -108,49 +153,64 @@ class EnConverter extends ConverterBase {
     num amount, {
     CurrencyConfig? currency,
     NumberingSystem numberingSystem = NumberingSystem.international,
+    bool allowNegative = false,
+    int? decimalPlaces,
+    bool ignoreZeroCurrency = false,
   }) {
-    if (amount < 0) {
-      throw ArgumentError('Negative numbers are not supported');
-    }
-    if (!isValidNumber(amount)) {
-      return '';
-    }
+    return withOptionalNegative(
+      amount,
+      allowNegative: allowNegative,
+      convertAbsolute: (abs) {
+        if (!isValidNumber(abs)) return '';
 
-    if (currency == null) {
-      return numberToWords(amount, numberingSystem: numberingSystem);
-    }
-
-    final parts = splitNumber(amount);
-    final integerPart = parts['integer'] as int;
-    final decimalPart = parts['decimal'] as String?;
-
-    String result = '';
-
-    // Main unit - English
-    final mainUnit = currency.getMainUnit(Language.en, count: integerPart);
-    if (integerPart > 0) {
-      result =
-          '${integerToWords(integerPart, numberingSystem: numberingSystem)} $mainUnit';
-    }
-
-    // Sub unit - only if currency has subUnit
-    if (decimalPart != null && decimalPart.isNotEmpty) {
-      final decimalValue = int.parse(decimalPart.padRight(2, '0'));
-      if (decimalValue > 0) {
-        final subUnit = currency.getSubUnit(Language.en, count: decimalValue);
-        if (subUnit != null) {
-          final decimalWords = integerToWords(decimalValue);
-          if (result.isNotEmpty) {
-            result += ' $conjunctionWord ';
-          }
-          result += '$decimalWords $subUnit';
+        if (currency == null) {
+          return numberToWords(
+            abs,
+            numberingSystem: numberingSystem,
+            decimalPlaces: decimalPlaces,
+          );
         }
-      }
-    }
 
-    return result.isEmpty
-        ? 'zero ${currency.getMainUnit(Language.en, count: 0)}'
-        : result;
+        final places = decimalPlaces ??
+            ConverterBase.decimalPlacesForSubUnit(currency.subUnitInMainUnit);
+        final parts = splitNumber(
+          abs,
+          maxDecimalPlaces: places > 0 ? places : 2,
+        );
+        final integerPart = parts['integer'] as int;
+        final decimalPart = parts['decimal'] as String?;
+
+        var result = '';
+
+        final mainUnit = currency.getMainUnit(Language.en, count: integerPart);
+        if (integerPart > 0) {
+          result =
+              '${integerToWords(integerPart, numberingSystem: numberingSystem)} $mainUnit';
+        }
+
+        if (decimalPart != null && decimalPart.isNotEmpty && places > 0) {
+          final decimalValue =
+              ConverterBase.decimalToSubUnitValue(decimalPart, places);
+          if (decimalValue > 0) {
+            final subUnit =
+                currency.getSubUnit(Language.en, count: decimalValue);
+            if (subUnit != null) {
+              final decimalWords = integerToWords(decimalValue);
+              if (result.isNotEmpty) {
+                result += ' $conjunctionWord ';
+              }
+              result += '$decimalWords $subUnit';
+            }
+          }
+        }
+
+        if (result.isEmpty) {
+          if (ignoreZeroCurrency) return '';
+          return 'zero ${currency.getMainUnit(Language.en, count: 0)}';
+        }
+        return result;
+      },
+    );
   }
 
   @override
@@ -171,17 +231,58 @@ class EnConverter extends ConverterBase {
   String integerToWordsBigInt(
     BigInt number, {
     NumberingSystem numberingSystem = NumberingSystem.international,
+    bool allowNegative = false,
   }) {
-    if (number < BigInt.zero) {
-      throw ArgumentError('Negative numbers are not supported');
-    }
-    if (!isValidBigInt(number)) return '';
-    if (number == BigInt.zero) return _ones[0]!;
-
-    return _convertGroups(
-      ScaleSplitter.groups(number, numberingSystem),
-      numberingSystem,
+    return withOptionalNegativeBigInt(
+      number,
+      allowNegative: allowNegative,
+      convertAbsolute: (abs) {
+        if (!isValidBigInt(abs)) return '';
+        if (abs == BigInt.zero) return _ones[0]!;
+        return _convertGroups(
+          ScaleSplitter.groups(abs, numberingSystem),
+          numberingSystem,
+        );
+      },
     );
+  }
+
+  @override
+  String integerToOrdinal(int number) {
+    if (number < 0) {
+      throw ArgumentError('Negative ordinals are not supported');
+    }
+    if (number == 0) return 'zeroth';
+
+    final cardinal = integerToWords(number);
+    return _toOrdinalForm(cardinal);
+  }
+
+  String _toOrdinalForm(String cardinal) {
+    // Hyphenated compound: twenty-one → twenty-first
+    if (cardinal.contains('-')) {
+      final parts = cardinal.split('-');
+      final last = parts.removeLast();
+      parts.add(_ordinalizeSimple(last));
+      return parts.join('-');
+    }
+
+    final words = cardinal.split(' ');
+    if (words.length == 1) {
+      return _ordinalizeSimple(words.first);
+    }
+    words[words.length - 1] = _ordinalizeSimple(words.last);
+    return words.join(' ');
+  }
+
+  String _ordinalizeSimple(String word) {
+    if (_ordinalOnes.containsKey(word)) return _ordinalOnes[word]!;
+    if (_ordinalTeens.containsKey(word)) return _ordinalTeens[word]!;
+    if (_ordinalTens.containsKey(word)) return _ordinalTens[word]!;
+    if (word.endsWith('y')) {
+      return '${word.substring(0, word.length - 1)}ieth';
+    }
+    return '${word}th';
   }
 
   String _convertGroups(List<int> groups, NumberingSystem system) {
@@ -201,7 +302,6 @@ class EnConverter extends ConverterBase {
       } else if (i == 0) {
         words.add(groupWords);
       } else {
-        // Beyond known scales — append raw group words
         words.add(groupWords);
       }
     }
@@ -215,20 +315,16 @@ class EnConverter extends ConverterBase {
 
     final words = <String>[];
 
-    // Hundreds
     final hundreds = number ~/ 100;
     if (hundreds > 0) {
       words.add('${_ones[hundreds]} hundred');
     }
 
-    // Remainder (tens and ones)
     final remainder = number % 100;
 
     if (remainder >= 10 && remainder <= 19) {
-      // Numbers 10-19
       words.add(_teens[remainder]!);
     } else {
-      // Tens
       final tens = remainder ~/ 10;
       if (tens > 0) {
         final ones = remainder % 10;
@@ -238,7 +334,6 @@ class EnConverter extends ConverterBase {
           words.add(_tens[tens * 10]!);
         }
       } else {
-        // Only ones
         final ones = remainder % 10;
         if (ones > 0) {
           words.add(_ones[ones]!);
@@ -253,39 +348,42 @@ class EnConverter extends ConverterBase {
   String decimalToWords(String decimalPart) {
     if (decimalPart.isEmpty) return '';
 
-    // Convert decimal part to integer
-    final paddedDecimal = decimalPart.padRight(2, '0').substring(0, 2);
-    final decimalValue = int.parse(paddedDecimal);
-
-    if (decimalValue == 0) return '';
-
-    final words = integerToWords(decimalValue);
-
-    // Determine decimal unit based on number of digits
-    String unit;
-    switch (decimalPart.length) {
-      case 1:
-        unit = decimalValue == 1 ? 'tenth' : 'tenths';
-        break;
-      case 2:
-        unit = decimalValue == 1 ? 'hundredth' : 'hundredths';
-        break;
-      default:
-        unit = decimalValue == 1 ? 'hundredth' : 'hundredths';
+    // Legacy ≤2 places: pad value to 2 digits but keep original length for unit
+    // (e.g. 10.5 → "fifty tenths") — locked by existing tests.
+    if (decimalPart.length <= 2) {
+      final paddedDecimal = decimalPart.padRight(2, '0').substring(0, 2);
+      final decimalValue = int.parse(paddedDecimal);
+      if (decimalValue == 0) return '';
+      final words = integerToWords(decimalValue);
+      final unit = decimalPart.length == 1
+          ? (decimalValue == 1 ? 'tenth' : 'tenths')
+          : (decimalValue == 1 ? 'hundredth' : 'hundredths');
+      return '$words $unit';
     }
 
+    final limited =
+        decimalPart.length > 3 ? decimalPart.substring(0, 3) : decimalPart;
+    final decimalValue = int.parse(limited);
+    if (decimalValue == 0) return '';
+    final words = integerToWords(decimalValue);
+    final unit = decimalValue == 1 ? 'thousandth' : 'thousandths';
     return '$words $unit';
   }
 
   @override
-  String numberToMixed(num number, {NumberFormatConfig? formatConfig}) {
-    if (number < 0) {
-      throw ArgumentError('Negative numbers are not supported');
-    }
-    if (!isValidNumber(number)) {
-      return '';
-    }
-    return numberToMixedDefault(number, formatConfig: formatConfig);
+  String numberToMixed(
+    num number, {
+    NumberFormatConfig? formatConfig,
+    bool allowNegative = false,
+  }) {
+    return withOptionalNegative(
+      number,
+      allowNegative: allowNegative,
+      convertAbsolute: (abs) {
+        if (!isValidNumber(abs)) return '';
+        return numberToMixedDefault(abs, formatConfig: formatConfig);
+      },
+    );
   }
 
   @override
@@ -293,17 +391,21 @@ class EnConverter extends ConverterBase {
     num amount, {
     CurrencyConfig? currency,
     NumberFormatConfig? formatConfig,
+    bool allowNegative = false,
+    bool ignoreZeroCurrency = false,
   }) {
-    if (amount < 0) {
-      throw ArgumentError('Negative numbers are not supported');
-    }
-    if (!isValidNumber(amount)) {
-      return '';
-    }
-    return amountToMixedDefault(
+    return withOptionalNegative(
       amount,
-      currency: currency,
-      formatConfig: formatConfig,
+      allowNegative: allowNegative,
+      convertAbsolute: (abs) {
+        if (!isValidNumber(abs)) return '';
+        return amountToMixedDefault(
+          abs,
+          currency: currency,
+          formatConfig: formatConfig,
+          ignoreZeroCurrency: ignoreZeroCurrency,
+        );
+      },
     );
   }
 }

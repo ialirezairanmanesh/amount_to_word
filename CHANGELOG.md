@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.0] - 2026-10-07
+
+### Added
+- **Ordinals**: `toOrdinal()` / `int.toOrdinal()` for EN / FA / TR / AR
+- **Invoice options** on `convert` / `toCurrency`: `prefix`, `suffix`, `only`, `ignoreZeroCurrency`
+- **Negatives as words** via additive `allowNegative: true` (default still throws)
+- **Richer string parsing**: `+`/`-`, spaces/underscores, US & European decimals, Persian thousands sep
+- **`decimalPlaces`** opt-in for cardinals; currencies use `subUnitInMainUnit` width (e.g. KWD 3 digits)
+- `NumericStringParser` public helper
+
+### Changed
+- Double path normalizes scientific notation / float noise before splitting decimals
+
+### Compatibility notes
+- Existing FA / EN / TR / AR default outputs unchanged
+- Negatives still throw unless `allowNegative: true` is set
+
 ## [2.2.0] - 2026-10-07
 
 ### Added

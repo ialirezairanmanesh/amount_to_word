@@ -15,15 +15,19 @@ Transform numbers into human-readable text across multiple languages and currenc
 
 - **23 Currencies**: Iranian, major, MENA, plus GBP/AUD/NZD/CHF/JPY/CNY/INR/KRW/PKR/BDT
 - **4 Languages**: Persian, English, Turkish, Arabic with native grammar rules
-- **Extensions**: `123.toWords()`, `BigInt.toWords()`, Persian/Arabic digit strings
+- **Extensions**: `123.toWords()`, `1.toOrdinal()`, `BigInt.toWords()`, rich numeric strings
+- **Invoice helpers**: `prefix` / `suffix` / `only` / `ignoreZeroCurrency`
 - **Indian numbering** & **BigInt** for large amounts (opt-in / additive APIs)
-- **Backward compatible**: Existing `^2.0.x` / `^2.1.x` APIs keep working
+- **Backward compatible**: Existing `^2.0.x`–`^2.2.x` APIs keep working
 
 ## Features
 
 - ✅ **Multi-language Support**: Persian (Farsi), English, Turkish, and Arabic
 - ✅ **Currency Integration**: Major, MENA, and Asia-Pacific currencies with optional ISO `code`
-- ✅ **Extension Methods**: Convert directly from `num` / `BigInt` / numeric `String`
+- ✅ **Extension Methods**: Convert directly from `num` / `int` / `BigInt` / numeric `String`
+- ✅ **Ordinals**: `toOrdinal()` separate from cardinals
+- ✅ **Invoice Options**: `prefix`, `suffix`, `only`, `ignoreZeroCurrency`
+- ✅ **Negatives**: Opt-in via `allowNegative: true` (default still throws)
 - ✅ **Indian Numbering**: Opt-in lakh / crore scales via `NumberingSystem.indian`
 - ✅ **BigInt Support**: `toWordsBigInt` for values beyond safe `num` precision
 - ✅ **Multiple Number Formats**: Words, Mixed (digits + words), Language digits, Latin digits
@@ -86,7 +90,7 @@ Add this to your package's `pubspec.yaml` file:
 
 ```yaml
 dependencies:
-  amount_to_word: ^2.2.0
+  amount_to_word: ^2.3.0
 ```
 
 Then run:
@@ -175,6 +179,27 @@ print('100000'.toWordsBigInt(numberingSystem: NumberingSystem.indian)); // one l
 
 // Lookup by ISO code
 print(CurrencyConfig.getByCode('GBP')!.getMainUnit(Language.en)); // pound
+```
+
+### Ordinals, negatives & invoices (2.3+)
+
+```dart
+print(1.toOrdinal()); // first
+print(21.toOrdinal(language: Language.fa)); // بیست و یکم
+
+print((-5).toWords(allowNegative: true)); // minus five
+print((-5).toWords(language: Language.fa, allowNegative: true)); // منفی پنج
+
+print(AmountToWords(Language.en).convert(
+  100,
+  currency: CurrencyConfig.usDollar,
+  prefix: 'Amount: ',
+  only: true,
+));
+// Amount: one hundred dollars only
+
+print('1 234,56'.toWords()); // European-style string
+print('+۲۵'.toWords(language: Language.fa)); // بیست و پنج
 ```
 
 ### 💡 Real-World Examples
@@ -380,8 +405,9 @@ final result = converter.convert(amount, currency: config);
 
 #### Methods
 
-- `String toWords(num number)` - Convert number to words (no currency)
-- `String convert(num amount, {CurrencyConfig? currency})` - Convert amount with currency
+- `String toWords(num number, {allowNegative, decimalPlaces, …})` - Cardinals (no currency)
+- `String convert(num amount, {CurrencyConfig? currency, prefix, suffix, only, ignoreZeroCurrency, allowNegative, …})` - Amount with currency / invoice options
+- `String toOrdinal(int number)` - Ordinal words
 - `String integerToWords(int number)` - Convert integer only
 - `bool isValidNumber(num number)` - Check if number is in supported range
 
@@ -446,10 +472,10 @@ enum Language {
 
 ## Number Range Support
 
-- **Minimum**: 0
-- **Maximum**: 999,999,999,999,999 (quadrillion range)
-- **Decimal Places**: Up to 2 decimal places
-- **Negative Numbers**: Not supported (throws `ArgumentError`)
+- **Minimum**: 0 (or negatives with `allowNegative: true`)
+- **Maximum**: 999,999,999,999,999 (quadrillion range); larger via BigInt APIs
+- **Decimal Places**: Default 2; opt-in `decimalPlaces`; currencies follow `subUnitInMainUnit`
+- **Negative Numbers**: Throw by default; use `allowNegative: true` for words (`minus` / `منفی` / …)
 
 ## Error Handling
 
@@ -459,6 +485,9 @@ try {
 } catch (e) {
   print('Error: $e');
 }
+
+// Or convert negatives explicitly:
+print(converter.toWords(-100, allowNegative: true)); // minus one hundred
 
 try {
   final result = converter.toWords(1e20); // Out of range
