@@ -79,12 +79,16 @@ class _AmountToWordDemoState extends State<AmountToWordDemo> {
                   child: Text('Turkish Lira'),
                 ),
                 DropdownMenuItem(
-                  value: CurrencyConfig.canadianDollar,
-                  child: Text('Canadian Dollar'),
+                  value: CurrencyConfig.saudiRiyal,
+                  child: Text('Saudi Riyal'),
                 ),
                 DropdownMenuItem(
-                  value: CurrencyConfig.afghanAfghani,
-                  child: Text('Afghan Afghani'),
+                  value: CurrencyConfig.indianRupee,
+                  child: Text('Indian Rupee'),
+                ),
+                DropdownMenuItem(
+                  value: CurrencyConfig.canadianDollar,
+                  child: Text('Canadian Dollar'),
                 ),
               ],
               onChanged: (value) {
@@ -122,6 +126,10 @@ class _AmountToWordDemoState extends State<AmountToWordDemo> {
                       style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Ordinal (int part): ${_amount.floor().toOrdinal(language: converter.language)}',
                     ),
                   ],
                 ),
@@ -176,6 +184,9 @@ void main() {
         Locale('en', 'US'),
         Locale('fa', 'IR'),
         Locale('tr', 'TR'),
+        Locale('ar'),
+        Locale('es'),
+        Locale('hi', 'IN'),
       ],
     ),
   );

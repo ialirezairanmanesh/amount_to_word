@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.5.1] - 2026-10-07
+
+### Changed
+- **Packaging**: Removed unused `intl` and `flutter_localizations` dependencies (conversion never imported them)
+- **SDK**: Relaxed Dart constraint from `^3.9.0` to `^3.5.0` for broader Flutter/Dart compatibility
+- **Flutter surface**: Locale helpers use `package:flutter/widgets.dart`; detection lives in `flutter_bridge.dart` so a future pure-Dart split stays localized
+- **pub.dev**: Description and topics updated (`i18n`, `number-to-words`, `invoice`, …)
+
+### Added
+- Examples for extensions/ordinals/invoice, BigInt/Indian numbering, and AR/ES/HI
+- Updated Flutter integration sketch (more locales & currencies)
+
+### Compatibility notes
+- Public API and FA / EN / TR / AR / ES / HI outputs unchanged
+- Flutter remains a dependency for `fromContext` / `of` / `convertWithContext` (full pure-Dart package split deferred)
+
 ## [2.5.0] - 2026-10-07
 
 ### Added

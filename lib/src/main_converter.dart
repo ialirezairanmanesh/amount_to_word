@@ -1,8 +1,9 @@
 import 'package:amount_to_word/src/language_enum.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 import 'converter_base.dart';
 import 'currency_config.dart';
+import 'flutter_bridge.dart';
 import 'number_format.dart';
 import 'converters/fa_converter.dart';
 import 'converters/en_converter.dart';
@@ -11,7 +12,11 @@ import 'converters/ar_converter.dart';
 import 'converters/es_converter.dart';
 import 'converters/hi_converter.dart';
 
-/// Main class for converting amounts to words
+/// Main class for converting amounts to words.
+///
+/// Conversion logic is pure Dart. Flutter is only required for
+/// [AmountToWords.fromContext], [AmountToWords.of], and
+/// [AmountToWords.convertWithContext] (locale via [BuildContext]).
 class AmountToWords {
   late final ConverterBase _converter;
   final Language _language;
@@ -28,10 +33,10 @@ class AmountToWords {
     _converter = _createConverter(_language);
   }
 
-  /// Create converter from BuildContext (for l10n integration)
-  /// Automatically detects language from current locale
+  /// Create converter from [BuildContext] (Flutter l10n integration).
+  /// Automatically detects language from current locale.
   AmountToWords.fromContext(BuildContext context)
-    : _language = _detectLanguageFromContext(context) {
+    : _language = detectLanguageFromContext(context) {
     _converter = _createConverter(_language);
   }
 
@@ -210,29 +215,17 @@ class AmountToWords {
     return Language.en;
   }
 
-  static Language _detectLanguageFromContext(BuildContext context) {
-    // Get locale from context
-    final locale = Localizations.localeOf(context);
-
-    // Try to detect language from locale
-    final language = Language.fromCode(locale.languageCode);
-    if (language != null) return language;
-
-    // Fallback to English if not supported
-    return Language.en;
-  }
-
   /// Create converter instances for all supported languages
   static Map<Language, AmountToWords> createAll() {
     return {for (final lang in Language.values) lang: AmountToWords(lang)};
   }
 
-  /// Create converter from BuildContext (static method for convenience)
+  /// Create converter from [BuildContext] (Flutter convenience).
   static AmountToWords of(BuildContext context) {
     return AmountToWords.fromContext(context);
   }
 
-  /// Convert number to words using context (convenience method)
+  /// Convert number to words using [BuildContext] locale (Flutter convenience).
   static String convertWithContext(
     BuildContext context,
     num number, {
