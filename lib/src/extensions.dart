@@ -14,8 +14,14 @@ extension AmountToWordNumX on num {
   /// 123.toWords(); // English by default
   /// 123.toWords(language: Language.fa);
   /// ```
-  String toWords({Language language = Language.en}) {
-    return AmountToWords(language).toWords(this);
+  String toWords({
+    Language language = Language.en,
+    NumberingSystem numberingSystem = NumberingSystem.international,
+  }) {
+    return AmountToWords(language).toWords(
+      this,
+      numberingSystem: numberingSystem,
+    );
   }
 
   /// Convert this amount to words with a currency.
@@ -26,8 +32,13 @@ extension AmountToWordNumX on num {
   String toCurrency({
     Language language = Language.en,
     required CurrencyConfig currency,
+    NumberingSystem numberingSystem = NumberingSystem.international,
   }) {
-    return AmountToWords(language).convert(this, currency: currency);
+    return AmountToWords(language).convert(
+      this,
+      currency: currency,
+      numberingSystem: numberingSystem,
+    );
   }
 
   /// Convert this number to mixed digits + scale words.
@@ -52,21 +63,70 @@ extension AmountToWordNumX on num {
   }
 }
 
+/// BigInt → words (additive; does not change [num] APIs).
+extension AmountToWordBigIntX on BigInt {
+  /// Convert this [BigInt] to words.
+  ///
+  /// ```dart
+  /// BigInt.from(100000).toWords(numberingSystem: NumberingSystem.indian);
+  /// // "one lakh"
+  /// ```
+  String toWords({
+    Language language = Language.en,
+    NumberingSystem numberingSystem = NumberingSystem.international,
+  }) {
+    return AmountToWords(language).toWordsBigInt(
+      this,
+      numberingSystem: numberingSystem,
+    );
+  }
+}
+
 /// Parse numeric strings (Latin, Persian, or Arabic-Indic digits) to words.
 extension AmountToWordStringX on String {
   /// Convert a numeric string to words.
   ///
   /// Accepts Persian/Arabic-Indic digits. Throws [FormatException] if invalid.
-  String toWords({Language language = Language.en}) {
-    return _parseNum().toWords(language: language);
+  String toWords({
+    Language language = Language.en,
+    NumberingSystem numberingSystem = NumberingSystem.international,
+  }) {
+    return _parseNum().toWords(
+      language: language,
+      numberingSystem: numberingSystem,
+    );
   }
 
   /// Convert a numeric string to currency words.
   String toCurrency({
     Language language = Language.en,
     required CurrencyConfig currency,
+    NumberingSystem numberingSystem = NumberingSystem.international,
   }) {
-    return _parseNum().toCurrency(language: language, currency: currency);
+    return _parseNum().toCurrency(
+      language: language,
+      currency: currency,
+      numberingSystem: numberingSystem,
+    );
+  }
+
+  /// Convert a large integer string to words via [BigInt].
+  String toWordsBigInt({
+    Language language = Language.en,
+    NumberingSystem numberingSystem = NumberingSystem.international,
+  }) {
+    final latin = NumberFormatter.toLatinDigits(trim());
+    final cleaned = latin.replaceAll(',', '');
+    BigInt value;
+    try {
+      value = BigInt.parse(cleaned);
+    } catch (_) {
+      throw FormatException('Invalid integer string: "$this"');
+    }
+    return value.toWords(
+      language: language,
+      numberingSystem: numberingSystem,
+    );
   }
 
   num _parseNum() {

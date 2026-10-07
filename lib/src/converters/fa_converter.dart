@@ -58,7 +58,7 @@ class FaConverter extends ConverterBase {
     900: 'نهصد',
   };
 
-  static const List<String> _scales = [
+  static const List<String> _internationalScales = [
     '', // units
     'هزار', // thousand
     'میلیون', // million
@@ -67,8 +67,23 @@ class FaConverter extends ConverterBase {
     'بیلیارد', // quadrillion
   ];
 
+  static const List<String> _indianScales = [
+    '',
+    'هزار',
+    'لک',
+    'کرور',
+    'عرب',
+    'کهرب',
+    'نیل',
+    'پدم',
+    'شنک',
+  ];
+
   @override
-  String numberToWords(num number) {
+  String numberToWords(
+    num number, {
+    NumberingSystem numberingSystem = NumberingSystem.international,
+  }) {
     if (number < 0) {
       throw ArgumentError('Negative numbers are not supported');
     }
@@ -82,7 +97,10 @@ class FaConverter extends ConverterBase {
     final integerPart = parts['integer'] as int;
     final decimalPart = parts['decimal'] as String?;
 
-    String result = integerToWords(integerPart);
+    String result = integerToWords(
+      integerPart,
+      numberingSystem: numberingSystem,
+    );
 
     if (decimalPart != null && decimalPart.isNotEmpty) {
       final decimalWords = decimalToWords(decimalPart);
@@ -95,7 +113,11 @@ class FaConverter extends ConverterBase {
   }
 
   @override
-  String amountToWords(num amount, {CurrencyConfig? currency}) {
+  String amountToWords(
+    num amount, {
+    CurrencyConfig? currency,
+    NumberingSystem numberingSystem = NumberingSystem.international,
+  }) {
     if (amount < 0) {
       throw ArgumentError('Negative numbers are not supported');
     }
@@ -104,7 +126,7 @@ class FaConverter extends ConverterBase {
     }
 
     if (currency == null) {
-      return numberToWords(amount);
+      return numberToWords(amount, numberingSystem: numberingSystem);
     }
 
     final parts = splitNumber(amount);
@@ -116,7 +138,8 @@ class FaConverter extends ConverterBase {
     // Main unit - Persian
     final mainUnit = currency.getMainUnit(Language.fa, count: integerPart);
     if (integerPart > 0) {
-      result = '${integerToWords(integerPart)} $mainUnit';
+      result =
+          '${integerToWords(integerPart, numberingSystem: numberingSystem)} $mainUnit';
     }
 
     // Sub unit - only if currency has subUnit
@@ -140,58 +163,66 @@ class FaConverter extends ConverterBase {
   }
 
   @override
-  String integerToWords(int number) {
+  String integerToWords(
+    int number, {
+    NumberingSystem numberingSystem = NumberingSystem.international,
+  }) {
     if (number == 0) return _ones[0]!;
     if (number < 0) throw ArgumentError('Negative numbers are not supported');
 
-    return _convertInteger(number);
+    return _convertGroups(
+      ScaleSplitter.groupsInt(number, numberingSystem),
+      numberingSystem,
+    );
   }
 
-  String _convertInteger(int number) {
-    if (number == 0) return '';
-
-    // Split number into groups of three digits
-    final groups = <int>[];
-    int temp = number;
-
-    while (temp > 0) {
-      groups.add(temp % 1000);
-      temp ~/= 1000;
+  @override
+  String integerToWordsBigInt(
+    BigInt number, {
+    NumberingSystem numberingSystem = NumberingSystem.international,
+  }) {
+    if (number < BigInt.zero) {
+      throw ArgumentError('Negative numbers are not supported');
     }
+    if (!isValidBigInt(number)) return '';
+    if (number == BigInt.zero) return _ones[0]!;
 
+    return _convertGroups(
+      ScaleSplitter.groups(number, numberingSystem),
+      numberingSystem,
+    );
+  }
+
+  String _convertGroups(List<int> groups, NumberingSystem system) {
+    final scales =
+        system == NumberingSystem.indian ? _indianScales : _internationalScales;
     final words = <String>[];
 
-    for (int i = groups.length - 1; i >= 0; i--) {
+    for (var i = groups.length - 1; i >= 0; i--) {
       final group = groups[i];
       if (group == 0) continue;
 
       final groupWords = _convertThreeDigits(group);
 
-      if (i > 0 && i < _scales.length) {
-        final withScale = '$groupWords ${_scales[i]}';
-        words.add(withScale);
+      if (i > 0 && i < scales.length) {
+        words.add('$groupWords ${scales[i]}');
       } else {
         words.add(groupWords);
       }
     }
 
     // Add "و" between groups (but not at the end)
-    String result;
     if (words.length > 1) {
-      // Add "و" between groups
       final resultParts = <String>[];
-      for (int i = 0; i < words.length; i++) {
+      for (var i = 0; i < words.length; i++) {
         resultParts.add(words[i]);
         if (i < words.length - 1) {
           resultParts.add(conjunctionWord);
         }
       }
-      result = resultParts.join(' ');
-    } else {
-      result = words.join(' ');
+      return resultParts.join(' ');
     }
-
-    return result;
+    return words.join(' ');
   }
 
   String _convertThreeDigits(int number) {

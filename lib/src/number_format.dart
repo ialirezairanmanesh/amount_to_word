@@ -15,6 +15,15 @@ enum NumberFormat {
   latinDigits,
 }
 
+/// How large numbers are grouped into scale units.
+enum NumberingSystem {
+  /// Western/international: thousand, million, billion, …
+  international,
+
+  /// Indian subcontinent: thousand, lakh, crore, …
+  indian,
+}
+
 /// Configuration for number formatting
 class NumberFormatConfig {
   /// The display format to use
@@ -27,10 +36,14 @@ class NumberFormatConfig {
   /// Numbers below this will be displayed as words
   final int mixedFormatThreshold;
 
+  /// Scale grouping system (international vs Indian)
+  final NumberingSystem numberingSystem;
+
   const NumberFormatConfig({
     this.format = NumberFormat.words,
     this.addCommas = false,
     this.mixedFormatThreshold = 1000,
+    this.numberingSystem = NumberingSystem.international,
   });
 
   /// Default configuration for pure words
@@ -52,5 +65,12 @@ class NumberFormatConfig {
   static const latinDigits = NumberFormatConfig(
     format: NumberFormat.latinDigits,
     addCommas: true,
+  );
+
+  /// Mixed format with Indian numbering (lakh / crore scales)
+  static const indianMixed = NumberFormatConfig(
+    format: NumberFormat.mixed,
+    mixedFormatThreshold: 100,
+    numberingSystem: NumberingSystem.indian,
   );
 }

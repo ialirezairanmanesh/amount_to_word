@@ -57,7 +57,7 @@ class ArConverter extends ConverterBase {
     900: 'تسعمائة',
   };
 
-  static const List<String> _scales = [
+  static const List<String> _internationalScales = [
     '',
     'ألف',
     'مليون',
@@ -66,8 +66,23 @@ class ArConverter extends ConverterBase {
     'كوادريليون',
   ];
 
+  static const List<String> _indianScales = [
+    '',
+    'ألف',
+    'لاك',
+    'كرور',
+    'عرب',
+    'كهراب',
+    'نيل',
+    'بادما',
+    'شانك',
+  ];
+
   @override
-  String numberToWords(num number) {
+  String numberToWords(
+    num number, {
+    NumberingSystem numberingSystem = NumberingSystem.international,
+  }) {
     if (number < 0) {
       throw ArgumentError('Negative numbers are not supported');
     }
@@ -81,7 +96,10 @@ class ArConverter extends ConverterBase {
     final integerPart = parts['integer'] as int;
     final decimalPart = parts['decimal'] as String?;
 
-    String result = integerToWords(integerPart);
+    String result = integerToWords(
+      integerPart,
+      numberingSystem: numberingSystem,
+    );
 
     if (decimalPart != null && decimalPart.isNotEmpty) {
       final decimalWords = decimalToWords(decimalPart);
@@ -94,7 +112,11 @@ class ArConverter extends ConverterBase {
   }
 
   @override
-  String amountToWords(num amount, {CurrencyConfig? currency}) {
+  String amountToWords(
+    num amount, {
+    CurrencyConfig? currency,
+    NumberingSystem numberingSystem = NumberingSystem.international,
+  }) {
     if (amount < 0) {
       throw ArgumentError('Negative numbers are not supported');
     }
@@ -103,7 +125,7 @@ class ArConverter extends ConverterBase {
     }
 
     if (currency == null) {
-      return numberToWords(amount);
+      return numberToWords(amount, numberingSystem: numberingSystem);
     }
 
     final parts = splitNumber(amount);
@@ -114,12 +136,14 @@ class ArConverter extends ConverterBase {
 
     final mainUnit = currency.getMainUnit(Language.ar, count: integerPart);
     if (integerPart > 0) {
-      result = '${integerToWords(integerPart)} $mainUnit';
+      result =
+          '${integerToWords(integerPart, numberingSystem: numberingSystem)} $mainUnit';
     }
 
     if (decimalPart != null && decimalPart.isNotEmpty && currency.hasSubUnit) {
       final precision = _decimalDigitsForCurrency(currency);
-      final padded = decimalPart.padRight(precision, '0').substring(0, precision);
+      final padded =
+          decimalPart.padRight(precision, '0').substring(0, precision);
       final decimalValue = int.parse(padded);
       if (decimalValue > 0) {
         final subUnit = currency.getSubUnit(Language.ar, count: decimalValue);
@@ -150,22 +174,38 @@ class ArConverter extends ConverterBase {
   }
 
   @override
-  String integerToWords(int number) {
+  String integerToWords(
+    int number, {
+    NumberingSystem numberingSystem = NumberingSystem.international,
+  }) {
     if (number == 0) return _ones[0]!;
     if (number < 0) throw ArgumentError('Negative numbers are not supported');
-    return _convertInteger(number);
+    return _convertGroups(
+      ScaleSplitter.groupsInt(number, numberingSystem),
+      numberingSystem,
+    );
   }
 
-  String _convertInteger(int number) {
-    if (number == 0) return '';
-
-    final groups = <int>[];
-    var temp = number;
-    while (temp > 0) {
-      groups.add(temp % 1000);
-      temp ~/= 1000;
+  @override
+  String integerToWordsBigInt(
+    BigInt number, {
+    NumberingSystem numberingSystem = NumberingSystem.international,
+  }) {
+    if (number < BigInt.zero) {
+      throw ArgumentError('Negative numbers are not supported');
     }
+    if (!isValidBigInt(number)) return '';
+    if (number == BigInt.zero) return _ones[0]!;
 
+    return _convertGroups(
+      ScaleSplitter.groups(number, numberingSystem),
+      numberingSystem,
+    );
+  }
+
+  String _convertGroups(List<int> groups, NumberingSystem system) {
+    final scales =
+        system == NumberingSystem.indian ? _indianScales : _internationalScales;
     final words = <String>[];
 
     for (var i = groups.length - 1; i >= 0; i--) {
@@ -174,8 +214,8 @@ class ArConverter extends ConverterBase {
 
       if (i == 0) {
         words.add(_convertThreeDigits(group));
-      } else if (i < _scales.length) {
-        words.add(_scalePhrase(group, i));
+      } else if (i < scales.length) {
+        words.add(_scalePhrase(group, i, scales, system));
       } else {
         words.add(_convertThreeDigits(group));
       }
@@ -185,11 +225,16 @@ class ArConverter extends ConverterBase {
   }
 
   /// Build "ألف / ألفان / ثلاثة آلاف / أحد عشر ألف" style phrases
-  String _scalePhrase(int group, int scaleIndex) {
-    final scale = _scales[scaleIndex];
+  String _scalePhrase(
+    int group,
+    int scaleIndex,
+    List<String> scales,
+    NumberingSystem system,
+  ) {
+    final scale = scales[scaleIndex];
 
-    if (scaleIndex == 1) {
-      // Thousands
+    // Dual/plural grammar for international thousands only
+    if (system == NumberingSystem.international && scaleIndex == 1) {
       if (group == 1) return 'ألف';
       if (group == 2) return 'ألفان';
       if (group >= 3 && group <= 10) {
@@ -198,7 +243,7 @@ class ArConverter extends ConverterBase {
       return '${_convertThreeDigits(group)} ألف';
     }
 
-    // Million / billion / ...
+    // Million / billion / indian scales / ...
     if (group == 1) return scale;
     if (group == 2) return 'اثنان $scale';
     return '${_convertThreeDigits(group)} $scale';

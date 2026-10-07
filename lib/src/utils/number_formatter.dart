@@ -98,37 +98,71 @@ class NumberFormatter {
     num number,
     Language language, {
     bool addCommas = false,
+    NumberingSystem numberingSystem = NumberingSystem.international,
   }) {
     String numberStr = number.toString();
 
     if (addCommas) {
-      numberStr = addCommasToNumber(numberStr);
+      numberStr = addCommasToNumber(
+        numberStr,
+        numberingSystem: numberingSystem,
+      );
     }
 
     return toLanguageDigits(numberStr, language);
   }
 
-  /// Add commas to number string for thousands separation
-  static String addCommasToNumber(String numberStr) {
-    // Handle decimal part
+  /// Add commas to number string for thousands separation.
+  ///
+  /// International: `12,345,678`
+  /// Indian: `1,23,45,678`
+  static String addCommasToNumber(
+    String numberStr, {
+    NumberingSystem numberingSystem = NumberingSystem.international,
+  }) {
     final parts = numberStr.split('.');
-    String integerPart = parts[0];
-    String? decimalPart = parts.length > 1 ? parts[1] : null;
+    var integerPart = parts[0];
+    final decimalPart = parts.length > 1 ? parts[1] : null;
 
-    // Add commas to integer part
-    String result = '';
-    for (int i = 0; i < integerPart.length; i++) {
+    // Preserve leading minus if present
+    var sign = '';
+    if (integerPart.startsWith('-')) {
+      sign = '-';
+      integerPart = integerPart.substring(1);
+    }
+
+    final formatted = numberingSystem == NumberingSystem.indian
+        ? _addIndianCommas(integerPart)
+        : _addInternationalCommas(integerPart);
+
+    if (decimalPart != null) {
+      return '$sign$formatted.$decimalPart';
+    }
+    return '$sign$formatted';
+  }
+
+  static String _addInternationalCommas(String integerPart) {
+    var result = '';
+    for (var i = 0; i < integerPart.length; i++) {
       if (i > 0 && (integerPart.length - i) % 3 == 0) {
         result += ',';
       }
       result += integerPart[i];
     }
-
-    // Add decimal part back if exists
-    if (decimalPart != null) {
-      result += '.$decimalPart';
-    }
-
     return result;
+  }
+
+  static String _addIndianCommas(String integerPart) {
+    if (integerPart.length <= 3) return integerPart;
+
+    final lastThree = integerPart.substring(integerPart.length - 3);
+    var rest = integerPart.substring(0, integerPart.length - 3);
+    final chunks = <String>[];
+    while (rest.length > 2) {
+      chunks.insert(0, rest.substring(rest.length - 2));
+      rest = rest.substring(0, rest.length - 2);
+    }
+    if (rest.isNotEmpty) chunks.insert(0, rest);
+    return '${chunks.join(',')},$lastThree';
   }
 }

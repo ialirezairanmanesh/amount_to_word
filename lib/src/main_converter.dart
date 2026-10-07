@@ -37,13 +37,35 @@ class AmountToWords {
   Language get language => _language;
 
   /// Convert number to words without currency
-  String toWords(num number) {
-    return _converter.numberToWords(number);
+  String toWords(
+    num number, {
+    NumberingSystem numberingSystem = NumberingSystem.international,
+  }) {
+    return _converter.numberToWords(number, numberingSystem: numberingSystem);
+  }
+
+  /// Convert a [BigInt] to words (additive API; does not change [num] signatures).
+  String toWordsBigInt(
+    BigInt number, {
+    NumberingSystem numberingSystem = NumberingSystem.international,
+  }) {
+    return _converter.integerToWordsBigInt(
+      number,
+      numberingSystem: numberingSystem,
+    );
   }
 
   /// Convert amount to words with currency
-  String convert(num amount, {CurrencyConfig? currency}) {
-    return _converter.amountToWords(amount, currency: currency);
+  String convert(
+    num amount, {
+    CurrencyConfig? currency,
+    NumberingSystem numberingSystem = NumberingSystem.international,
+  }) {
+    return _converter.amountToWords(
+      amount,
+      currency: currency,
+      numberingSystem: numberingSystem,
+    );
   }
 
   /// Convert number to mixed format (digits + words)
@@ -67,8 +89,25 @@ class AmountToWords {
   }
 
   /// Convert integer to words
-  String integerToWords(int number) {
-    return _converter.integerToWords(number);
+  String integerToWords(
+    int number, {
+    NumberingSystem numberingSystem = NumberingSystem.international,
+  }) {
+    return _converter.integerToWords(
+      number,
+      numberingSystem: numberingSystem,
+    );
+  }
+
+  /// Convert a [BigInt] integer to words
+  String integerToWordsBigInt(
+    BigInt number, {
+    NumberingSystem numberingSystem = NumberingSystem.international,
+  }) {
+    return _converter.integerToWordsBigInt(
+      number,
+      numberingSystem: numberingSystem,
+    );
   }
 
   /// Get conjunction word for current language
@@ -77,6 +116,11 @@ class AmountToWords {
   /// Check if number is in valid range
   bool isValidNumber(num number) {
     return _converter.isValidNumber(number);
+  }
+
+  /// Check if a [BigInt] is in the supported range
+  bool isValidBigInt(BigInt number) {
+    return _converter.isValidBigInt(number);
   }
 
   // Private methods

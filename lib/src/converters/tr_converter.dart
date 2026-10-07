@@ -57,7 +57,7 @@ class TrConverter extends ConverterBase {
     900: 'dokuz yüz',
   };
 
-  static const List<String> _scales = [
+  static const List<String> _internationalScales = [
     '', // units
     'bin',
     'milyon',
@@ -66,8 +66,23 @@ class TrConverter extends ConverterBase {
     'katrilyon',
   ];
 
+  static const List<String> _indianScales = [
+    '',
+    'bin',
+    'lakh',
+    'crore',
+    'arab',
+    'kharab',
+    'neel',
+    'padma',
+    'shankh',
+  ];
+
   @override
-  String numberToWords(num number) {
+  String numberToWords(
+    num number, {
+    NumberingSystem numberingSystem = NumberingSystem.international,
+  }) {
     if (number < 0) {
       throw ArgumentError('Negative numbers are not supported');
     }
@@ -81,7 +96,10 @@ class TrConverter extends ConverterBase {
     final integerPart = parts['integer'] as int;
     final decimalPart = parts['decimal'] as String?;
 
-    String result = integerToWords(integerPart);
+    String result = integerToWords(
+      integerPart,
+      numberingSystem: numberingSystem,
+    );
 
     if (decimalPart != null && decimalPart.isNotEmpty) {
       final decimalWords = decimalToWords(decimalPart);
@@ -94,7 +112,11 @@ class TrConverter extends ConverterBase {
   }
 
   @override
-  String amountToWords(num amount, {CurrencyConfig? currency}) {
+  String amountToWords(
+    num amount, {
+    CurrencyConfig? currency,
+    NumberingSystem numberingSystem = NumberingSystem.international,
+  }) {
     if (amount < 0) {
       throw ArgumentError('Negative numbers are not supported');
     }
@@ -103,7 +125,7 @@ class TrConverter extends ConverterBase {
     }
 
     if (currency == null) {
-      return numberToWords(amount);
+      return numberToWords(amount, numberingSystem: numberingSystem);
     }
 
     final parts = splitNumber(amount);
@@ -115,7 +137,8 @@ class TrConverter extends ConverterBase {
     // Main unit - Turkish
     final mainUnit = currency.getMainUnit(Language.tr, count: integerPart);
     if (integerPart > 0) {
-      result = '${integerToWords(integerPart)} $mainUnit';
+      result =
+          '${integerToWords(integerPart, numberingSystem: numberingSystem)} $mainUnit';
     }
 
     // Sub unit - only if currency has subUnit
@@ -139,39 +162,53 @@ class TrConverter extends ConverterBase {
   }
 
   @override
-  String integerToWords(int number) {
+  String integerToWords(
+    int number, {
+    NumberingSystem numberingSystem = NumberingSystem.international,
+  }) {
     if (number == 0) return _ones[0]!;
     if (number < 0) throw ArgumentError('Negative numbers are not supported');
 
-    return _convertInteger(number);
+    return _convertGroups(
+      ScaleSplitter.groupsInt(number, numberingSystem),
+      numberingSystem,
+    );
   }
 
-  String _convertInteger(int number) {
-    if (number == 0) return '';
-
-    // Sayıyı üçlü gruplara böl
-    final groups = <int>[];
-    int temp = number;
-
-    while (temp > 0) {
-      groups.add(temp % 1000);
-      temp ~/= 1000;
+  @override
+  String integerToWordsBigInt(
+    BigInt number, {
+    NumberingSystem numberingSystem = NumberingSystem.international,
+  }) {
+    if (number < BigInt.zero) {
+      throw ArgumentError('Negative numbers are not supported');
     }
+    if (!isValidBigInt(number)) return '';
+    if (number == BigInt.zero) return _ones[0]!;
 
+    return _convertGroups(
+      ScaleSplitter.groups(number, numberingSystem),
+      numberingSystem,
+    );
+  }
+
+  String _convertGroups(List<int> groups, NumberingSystem system) {
+    final scales =
+        system == NumberingSystem.indian ? _indianScales : _internationalScales;
     final words = <String>[];
 
-    for (int i = groups.length - 1; i >= 0; i--) {
+    for (var i = groups.length - 1; i >= 0; i--) {
       final group = groups[i];
       if (group == 0) continue;
 
       final groupWords = _convertThreeDigits(group);
 
-      if (i > 0 && i < _scales.length) {
-        // Türkçe'de "bir bin" değil "bin" deriz
-        if (group == 1 && i == 1) {
-          words.add(_scales[i]);
+      if (i > 0 && i < scales.length) {
+        // Türkçe'de "bir bin" değil "bin" deriz (international thousand only)
+        if (system == NumberingSystem.international && group == 1 && i == 1) {
+          words.add(scales[i]);
         } else {
-          words.add('$groupWords ${_scales[i]}');
+          words.add('$groupWords ${scales[i]}');
         }
       } else {
         words.add(groupWords);

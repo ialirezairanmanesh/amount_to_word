@@ -3,6 +3,7 @@ import 'package:amount_to_word/src/language_enum.dart';
 import 'currency_config.dart';
 import 'number_format.dart';
 import 'utils/number_formatter.dart';
+import 'utils/scale_splitter.dart';
 
 /// Base class for number to words converters
 abstract class ConverterBase {
@@ -10,10 +11,17 @@ abstract class ConverterBase {
   Language get language;
 
   /// Convert number to words without currency
-  String numberToWords(num number);
+  String numberToWords(
+    num number, {
+    NumberingSystem numberingSystem = NumberingSystem.international,
+  });
 
   /// Convert amount to words with currency
-  String amountToWords(num amount, {CurrencyConfig? currency});
+  String amountToWords(
+    num amount, {
+    CurrencyConfig? currency,
+    NumberingSystem numberingSystem = NumberingSystem.international,
+  });
 
   /// Convert number to mixed format (digits + words)
   /// Example: 2566 -> "۲ هزار و ۵۶۶" (Persian), "2 thousand 566" (English)
@@ -27,7 +35,16 @@ abstract class ConverterBase {
   });
 
   /// Convert integer part to words
-  String integerToWords(int number);
+  String integerToWords(
+    int number, {
+    NumberingSystem numberingSystem = NumberingSystem.international,
+  });
+
+  /// Convert a [BigInt] integer to words (new API; does not alter [num] paths).
+  String integerToWordsBigInt(
+    BigInt number, {
+    NumberingSystem numberingSystem = NumberingSystem.international,
+  });
 
   /// Convert decimal part to words
   String decimalToWords(String decimalPart);
@@ -38,6 +55,13 @@ abstract class ConverterBase {
   /// Validate if number is within supported range
   bool isValidNumber(num number) {
     return number >= 0 && number < 1000000000000000; // Up to quadrillion
+  }
+
+  /// Validate BigInt range (allows larger values than [isValidNumber])
+  bool isValidBigInt(BigInt number) {
+    // Up to 10^30 − 1 (covers indian shankh / international nonillion-ish)
+    return number >= BigInt.zero &&
+        number < BigInt.from(10).pow(30);
   }
 
   /// Split number into integer and decimal parts
@@ -100,43 +124,32 @@ abstract class ConverterBase {
     }
 
     // Always use mixed format regardless of threshold
-    return _createMixedRepresentation(number);
+    return _createMixedRepresentation(number, config.numberingSystem);
   }
 
   /// Create mixed representation like "۲ هزار و ۵۶۶"
-  String _createMixedRepresentation(int number) {
+  String _createMixedRepresentation(int number, NumberingSystem system) {
+    final groupValues = ScaleSplitter.groupsInt(number, system);
     final groups = <String>[];
-    int tempNumber = number;
-    int groupIndex = 0;
+    final scales = _getScaleWords(system);
 
-    final scales = _getScaleWords();
+    for (var groupIndex = 0; groupIndex < groupValues.length; groupIndex++) {
+      final groupValue = groupValues[groupIndex];
+      if (groupValue == 0) continue;
 
-    while (tempNumber > 0) {
-      final groupValue = tempNumber % 1000;
-      tempNumber ~/= 1000;
+      var groupStr = NumberFormatter.toLanguageDigits(
+        groupValue.toString(),
+        language,
+      );
 
-      if (groupValue > 0) {
-        String groupStr;
-        if (groupIndex == 0) {
-          // Units group - always show as digits for mixed format
-          groupStr = NumberFormatter.toLanguageDigits(
-            groupValue.toString(),
-            language,
-          );
-        } else {
-          // Higher groups - always show as digits for mixed format
-          groupStr = NumberFormatter.toLanguageDigits(
-            groupValue.toString(),
-            language,
-          );
-
-          if (groupIndex < scales.length) {
-            groupStr += ' ${scales[groupIndex]}';
-          }
-        }
-        groups.add(groupStr);
+      if (groupIndex > 0 && groupIndex < scales.length) {
+        groupStr += ' ${scales[groupIndex]}';
       }
-      groupIndex++;
+      groups.add(groupStr);
+    }
+
+    if (groups.isEmpty) {
+      return NumberFormatter.toLanguageDigits('0', language);
     }
 
     // Reverse and join groups
@@ -162,7 +175,50 @@ abstract class ConverterBase {
   }
 
   /// Get scale words for current language (thousand, million, etc.)
-  List<String> _getScaleWords() {
+  List<String> _getScaleWords(NumberingSystem system) {
+    if (system == NumberingSystem.indian) {
+      switch (language) {
+        case Language.fa:
+          return ['', 'هزار', 'لک', 'کرور', 'عرب', 'کهرب', 'نیل', 'پدم', 'شنک'];
+        case Language.en:
+          return [
+            '',
+            'thousand',
+            'lakh',
+            'crore',
+            'arab',
+            'kharab',
+            'neel',
+            'padma',
+            'shankh',
+          ];
+        case Language.tr:
+          return [
+            '',
+            'bin',
+            'lakh',
+            'crore',
+            'arab',
+            'kharab',
+            'neel',
+            'padma',
+            'shankh',
+          ];
+        case Language.ar:
+          return [
+            '',
+            'ألف',
+            'لاك',
+            'كرور',
+            'عرب',
+            'كهراب',
+            'نيل',
+            'بادما',
+            'شانك',
+          ];
+      }
+    }
+
     switch (language) {
       case Language.fa:
         return ['', 'هزار', 'میلیون', 'میلیارد', 'همت', 'بیلیارد'];
@@ -174,11 +230,32 @@ abstract class ConverterBase {
           'billion',
           'trillion',
           'quadrillion',
+          'quintillion',
+          'sextillion',
+          'septillion',
+          'octillion',
         ];
       case Language.tr:
-        return ['', 'bin', 'milyon', 'milyar', 'trilyon', 'katrilyon'];
+        return [
+          '',
+          'bin',
+          'milyon',
+          'milyar',
+          'trilyon',
+          'katrilyon',
+          'kentilyon',
+          'sekstilyon',
+        ];
       case Language.ar:
-        return ['', 'ألف', 'مليون', 'مليار', 'تريليون', 'كوادريليون'];
+        return [
+          '',
+          'ألف',
+          'مليون',
+          'مليار',
+          'تريليون',
+          'كوادريليون',
+          'كوينتيليون',
+        ];
     }
   }
 

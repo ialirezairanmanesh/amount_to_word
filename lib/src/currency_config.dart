@@ -11,10 +11,14 @@ class CurrencyConfig {
   /// Number of sub units in main unit (default: 100)
   final int subUnitInMainUnit;
 
+  /// Optional ISO-style currency code (e.g. `USD`, `GBP`). Additive; null by default.
+  final String? code;
+
   const CurrencyConfig({
     required this.mainUnits,
     this.subUnits,
     this.subUnitInMainUnit = 100,
+    this.code,
   });
 
   /// Get main unit for specific language
@@ -91,6 +95,7 @@ class CurrencyConfig {
 
   // Iranian Rial (Currency.rial) - no decimals
   static const iranianRial = CurrencyConfig(
+    code: 'IRR',
     mainUnits: {
       Language.fa: 'ریال',
       Language.en: 'rial',
@@ -101,6 +106,7 @@ class CurrencyConfig {
 
   // Iranian Toman (Currency.toman) - no decimals
   static const iranianToman = CurrencyConfig(
+    code: 'IRT',
     mainUnits: {
       Language.fa: 'تومان',
       Language.en: 'toman',
@@ -111,6 +117,7 @@ class CurrencyConfig {
 
   // US Dollar (Currency.dollar)
   static const usDollar = CurrencyConfig(
+    code: 'USD',
     mainUnits: {
       Language.fa: 'دلار',
       Language.en: 'dollar',
@@ -128,6 +135,7 @@ class CurrencyConfig {
 
   // Euro (Currency.euro)
   static const euro = CurrencyConfig(
+    code: 'EUR',
     mainUnits: {
       Language.fa: 'یورو',
       Language.en: 'euro',
@@ -145,6 +153,7 @@ class CurrencyConfig {
 
   // Canadian Dollar (Currency.cad)
   static const canadianDollar = CurrencyConfig(
+    code: 'CAD',
     mainUnits: {
       Language.fa: 'دلار کانادا',
       Language.en: 'canadian dollar',
@@ -162,6 +171,7 @@ class CurrencyConfig {
 
   // Turkish Lira (Currency.lira)
   static const turkishLira = CurrencyConfig(
+    code: 'TRY',
     mainUnits: {
       Language.fa: 'لیر',
       Language.en: 'lira',
@@ -179,6 +189,7 @@ class CurrencyConfig {
 
   // Afghan Afghani (Currency.afghani) - no decimals
   static const afghanAfghani = CurrencyConfig(
+    code: 'AFN',
     mainUnits: {
       Language.fa: 'افغانی',
       Language.en: 'afghani',
@@ -191,6 +202,7 @@ class CurrencyConfig {
 
   /// Saudi Riyal (SAR)
   static const saudiRiyal = CurrencyConfig(
+    code: 'SAR',
     mainUnits: {
       Language.fa: 'ریال سعودی',
       Language.en: 'saudi riyal',
@@ -208,6 +220,7 @@ class CurrencyConfig {
 
   /// UAE Dirham (AED)
   static const uaeDirham = CurrencyConfig(
+    code: 'AED',
     mainUnits: {
       Language.fa: 'درهم امارات',
       Language.en: 'uae dirham',
@@ -225,6 +238,7 @@ class CurrencyConfig {
 
   /// Qatari Riyal (QAR)
   static const qatariRiyal = CurrencyConfig(
+    code: 'QAR',
     mainUnits: {
       Language.fa: 'ریال قطر',
       Language.en: 'qatari riyal',
@@ -242,6 +256,7 @@ class CurrencyConfig {
 
   /// Kuwaiti Dinar (KWD) — 1000 fils
   static const kuwaitiDinar = CurrencyConfig(
+    code: 'KWD',
     mainUnits: {
       Language.fa: 'دینار کویت',
       Language.en: 'kuwaiti dinar',
@@ -259,6 +274,7 @@ class CurrencyConfig {
 
   /// Iraqi Dinar (IQD) — 1000 fils
   static const iraqiDinar = CurrencyConfig(
+    code: 'IQD',
     mainUnits: {
       Language.fa: 'دینار عراق',
       Language.en: 'iraqi dinar',
@@ -276,6 +292,7 @@ class CurrencyConfig {
 
   /// Egyptian Pound (EGP)
   static const egyptianPound = CurrencyConfig(
+    code: 'EGP',
     mainUnits: {
       Language.fa: 'پوند مصر',
       Language.en: 'egyptian pound',
@@ -287,6 +304,174 @@ class CurrencyConfig {
       Language.en: 'piastre',
       Language.tr: 'kuruş',
       Language.ar: 'قرش',
+    },
+    subUnitInMainUnit: 100,
+  );
+
+  // --- Phase 2 currencies ---
+
+  /// British Pound Sterling (GBP)
+  static const britishPound = CurrencyConfig(
+    code: 'GBP',
+    mainUnits: {
+      Language.fa: 'پوند',
+      Language.en: 'pound',
+      Language.tr: 'sterlin',
+      Language.ar: 'جنيه إسترليني',
+    },
+    subUnits: {
+      Language.fa: 'پنس',
+      Language.en: 'penny',
+      Language.tr: 'peni',
+      Language.ar: 'بنس',
+    },
+    subUnitInMainUnit: 100,
+  );
+
+  /// Australian Dollar (AUD)
+  static const australianDollar = CurrencyConfig(
+    code: 'AUD',
+    mainUnits: {
+      Language.fa: 'دلار استرالیا',
+      Language.en: 'australian dollar',
+      Language.tr: 'avustralya doları',
+      Language.ar: 'دولار أسترالي',
+    },
+    subUnits: {
+      Language.fa: 'سنت',
+      Language.en: 'cent',
+      Language.tr: 'sent',
+      Language.ar: 'سنت',
+    },
+    subUnitInMainUnit: 100,
+  );
+
+  /// New Zealand Dollar (NZD)
+  static const newZealandDollar = CurrencyConfig(
+    code: 'NZD',
+    mainUnits: {
+      Language.fa: 'دلار نیوزیلند',
+      Language.en: 'new zealand dollar',
+      Language.tr: 'yeni zelanda doları',
+      Language.ar: 'دولار نيوزيلندي',
+    },
+    subUnits: {
+      Language.fa: 'سنت',
+      Language.en: 'cent',
+      Language.tr: 'sent',
+      Language.ar: 'سنت',
+    },
+    subUnitInMainUnit: 100,
+  );
+
+  /// Swiss Franc (CHF)
+  static const swissFranc = CurrencyConfig(
+    code: 'CHF',
+    mainUnits: {
+      Language.fa: 'فرانک سوئیس',
+      Language.en: 'swiss franc',
+      Language.tr: 'isviçre frangı',
+      Language.ar: 'فرنك سويسري',
+    },
+    subUnits: {
+      Language.fa: 'سانتیم',
+      Language.en: 'centime',
+      Language.tr: 'santim',
+      Language.ar: 'سنتيم',
+    },
+    subUnitInMainUnit: 100,
+  );
+
+  /// Japanese Yen (JPY) — no fractional subunit in common usage
+  static const japaneseYen = CurrencyConfig(
+    code: 'JPY',
+    mainUnits: {
+      Language.fa: 'ین',
+      Language.en: 'yen',
+      Language.tr: 'yen',
+      Language.ar: 'ين',
+    },
+  );
+
+  /// Chinese Yuan Renminbi (CNY)
+  static const chineseYuan = CurrencyConfig(
+    code: 'CNY',
+    mainUnits: {
+      Language.fa: 'یوان',
+      Language.en: 'yuan',
+      Language.tr: 'yuan',
+      Language.ar: 'يوان',
+    },
+    subUnits: {
+      Language.fa: 'فن',
+      Language.en: 'fen',
+      Language.tr: 'fen',
+      Language.ar: 'فن',
+    },
+    subUnitInMainUnit: 100,
+  );
+
+  /// Indian Rupee (INR)
+  static const indianRupee = CurrencyConfig(
+    code: 'INR',
+    mainUnits: {
+      Language.fa: 'روپیه هند',
+      Language.en: 'indian rupee',
+      Language.tr: 'hint rupisi',
+      Language.ar: 'روبية هندية',
+    },
+    subUnits: {
+      Language.fa: 'پایسه',
+      Language.en: 'paise',
+      Language.tr: 'paise',
+      Language.ar: 'بيسة',
+    },
+    subUnitInMainUnit: 100,
+  );
+
+  /// South Korean Won (KRW) — no fractional subunit in common usage
+  static const southKoreanWon = CurrencyConfig(
+    code: 'KRW',
+    mainUnits: {
+      Language.fa: 'وون',
+      Language.en: 'won',
+      Language.tr: 'won',
+      Language.ar: 'وون',
+    },
+  );
+
+  /// Pakistani Rupee (PKR)
+  static const pakistaniRupee = CurrencyConfig(
+    code: 'PKR',
+    mainUnits: {
+      Language.fa: 'روپیه پاکستان',
+      Language.en: 'pakistani rupee',
+      Language.tr: 'pakistan rupisi',
+      Language.ar: 'روبية باكستانية',
+    },
+    subUnits: {
+      Language.fa: 'پایسه',
+      Language.en: 'paisa',
+      Language.tr: 'paisa',
+      Language.ar: 'بيسة',
+    },
+    subUnitInMainUnit: 100,
+  );
+
+  /// Bangladeshi Taka (BDT)
+  static const bangladeshiTaka = CurrencyConfig(
+    code: 'BDT',
+    mainUnits: {
+      Language.fa: 'تاکا',
+      Language.en: 'taka',
+      Language.tr: 'taka',
+      Language.ar: 'تاكا',
+    },
+    subUnits: {
+      Language.fa: 'پویشا',
+      Language.en: 'poisha',
+      Language.tr: 'poisha',
+      Language.ar: 'بويشا',
     },
     subUnitInMainUnit: 100,
   );
@@ -317,7 +502,27 @@ class CurrencyConfig {
       kuwaitiDinar,
       iraqiDinar,
       egyptianPound,
+      britishPound,
+      australianDollar,
+      newZealandDollar,
+      swissFranc,
+      japaneseYen,
+      chineseYuan,
+      indianRupee,
+      southKoreanWon,
+      pakistaniRupee,
+      bangladeshiTaka,
     ];
+  }
+
+  /// Look up a predefined currency by ISO-style [code] (case-insensitive).
+  static CurrencyConfig? getByCode(String code) {
+    final normalized = code.trim().toUpperCase();
+    if (normalized.isEmpty) return null;
+    for (final currency in getAllCurrencies()) {
+      if (currency.code?.toUpperCase() == normalized) return currency;
+    }
+    return null;
   }
 
   /// Get currency by app's Currency enum
@@ -357,6 +562,36 @@ class CurrencyConfig {
       case 'egp':
       case 'egyptianPound':
         return egyptianPound;
+      case 'gbp':
+      case 'britishPound':
+        return britishPound;
+      case 'aud':
+      case 'australianDollar':
+        return australianDollar;
+      case 'nzd':
+      case 'newZealandDollar':
+        return newZealandDollar;
+      case 'chf':
+      case 'swissFranc':
+        return swissFranc;
+      case 'jpy':
+      case 'japaneseYen':
+        return japaneseYen;
+      case 'cny':
+      case 'chineseYuan':
+        return chineseYuan;
+      case 'inr':
+      case 'indianRupee':
+        return indianRupee;
+      case 'krw':
+      case 'southKoreanWon':
+        return southKoreanWon;
+      case 'pkr':
+      case 'pakistaniRupee':
+        return pakistaniRupee;
+      case 'bdt':
+      case 'bangladeshiTaka':
+        return bangladeshiTaka;
       default:
         return iranianToman;
     }
@@ -406,6 +641,42 @@ class CurrencyConfig {
     if (country.contains('مصر') || country.contains('egypt')) {
       return egyptianPound;
     }
+    if (country.contains('بریتانیا') ||
+        country.contains('انگلستان') ||
+        country.contains('britain') ||
+        country.contains('uk') ||
+        country.contains('england')) {
+      return britishPound;
+    }
+    if (country.contains('استرالیا') || country.contains('australia')) {
+      return australianDollar;
+    }
+    if (country.contains('نیوزیلند') || country.contains('zealand')) {
+      return newZealandDollar;
+    }
+    if (country.contains('سوئیس') || country.contains('switzerland')) {
+      return swissFranc;
+    }
+    if (country.contains('ژاپن') ||
+        country.contains('جاپان') ||
+        country.contains('japan')) {
+      return japaneseYen;
+    }
+    if (country.contains('چین') || country.contains('china')) {
+      return chineseYuan;
+    }
+    if (country.contains('هند') || country.contains('india')) {
+      return indianRupee;
+    }
+    if (country.contains('کره') || country.contains('korea')) {
+      return southKoreanWon;
+    }
+    if (country.contains('پاکستان') || country.contains('pakistan')) {
+      return pakistaniRupee;
+    }
+    if (country.contains('بنگلادش') || country.contains('bangladesh')) {
+      return bangladeshiTaka;
+    }
 
     return null;
   }
@@ -434,11 +705,13 @@ class CurrencyConfig {
       mainUnits: newMainUnits,
       subUnits: newSubUnits,
       subUnitInMainUnit: subUnitInMainUnit,
+      code: code,
     );
   }
 
   @override
   String toString() {
+    final codePart = code != null ? 'code: $code, ' : '';
     final mainUnitsStr = mainUnits.entries
         .map((e) => '${e.key.code}:${e.value}')
         .join(', ');
@@ -446,9 +719,9 @@ class CurrencyConfig {
       final subUnitsStr = subUnits!.entries
           .map((e) => '${e.key.code}:${e.value}')
           .join(', ');
-      return 'CurrencyConfig(mainUnits: {$mainUnitsStr}, subUnits: {$subUnitsStr}, ratio: $subUnitInMainUnit)';
+      return 'CurrencyConfig(${codePart}mainUnits: {$mainUnitsStr}, subUnits: {$subUnitsStr}, ratio: $subUnitInMainUnit)';
     } else {
-      return 'CurrencyConfig(mainUnits: {$mainUnitsStr}, no decimals)';
+      return 'CurrencyConfig(${codePart}mainUnits: {$mainUnitsStr}, no decimals)';
     }
   }
 
@@ -456,6 +729,7 @@ class CurrencyConfig {
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
     return other is CurrencyConfig &&
+        other.code == code &&
         _mapEquals(other.mainUnits, mainUnits) &&
         _mapEquals(other.subUnits, subUnits) &&
         other.subUnitInMainUnit == subUnitInMainUnit;
@@ -463,7 +737,10 @@ class CurrencyConfig {
 
   @override
   int get hashCode {
-    return mainUnits.hashCode ^ subUnits.hashCode ^ subUnitInMainUnit.hashCode;
+    return code.hashCode ^
+        mainUnits.hashCode ^
+        subUnits.hashCode ^
+        subUnitInMainUnit.hashCode;
   }
 
   bool _mapEquals<K, V>(Map<K, V>? a, Map<K, V>? b) {

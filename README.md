@@ -13,17 +13,19 @@ Transform numbers into human-readable text across multiple languages and currenc
 
 ### 🎯 Key Highlights
 
-- **13 Currencies**: Iranian Rial/Toman, USD, EUR, CAD, TRY, AFN, plus MENA (SAR, AED, QAR, KWD, IQD, EGP)
+- **23 Currencies**: Iranian, major, MENA, plus GBP/AUD/NZD/CHF/JPY/CNY/INR/KRW/PKR/BDT
 - **4 Languages**: Persian, English, Turkish, Arabic with native grammar rules
-- **Extensions**: `123.toWords()`, `12.5.toCurrency(...)`, Persian/Arabic digit strings
-- **Multiple Formats**: Pure words, mixed (digits + words), and native digit formats
-- **Backward compatible**: Existing `^2.0.x` APIs keep working
+- **Extensions**: `123.toWords()`, `BigInt.toWords()`, Persian/Arabic digit strings
+- **Indian numbering** & **BigInt** for large amounts (opt-in / additive APIs)
+- **Backward compatible**: Existing `^2.0.x` / `^2.1.x` APIs keep working
 
 ## Features
 
 - ✅ **Multi-language Support**: Persian (Farsi), English, Turkish, and Arabic
-- ✅ **Currency Integration**: Major + MENA currencies with proper pluralization
-- ✅ **Extension Methods**: Convert directly from `num` / numeric `String`
+- ✅ **Currency Integration**: Major, MENA, and Asia-Pacific currencies with optional ISO `code`
+- ✅ **Extension Methods**: Convert directly from `num` / `BigInt` / numeric `String`
+- ✅ **Indian Numbering**: Opt-in lakh / crore scales via `NumberingSystem.indian`
+- ✅ **BigInt Support**: `toWordsBigInt` for values beyond safe `num` precision
 - ✅ **Multiple Number Formats**: Words, Mixed (digits + words), Language digits, Latin digits
 - ✅ **Automatic Localization**: Integrates seamlessly with Flutter's localization system
 - ✅ **Extensible Architecture**: Easy to add new languages and currencies
@@ -57,13 +59,25 @@ Transform numbers into human-readable text across multiple languages and currenc
 | **Kuwaiti Dinar** | ✅ (1000) | دینار کویت/فلس | kuwaiti dinar/fils | — | — |
 | **Iraqi Dinar** | ✅ (1000) | دینار عراق/فلس | iraqi dinar/fils | — | — |
 | **Egyptian Pound** | ✅ | پوند مصر/قرش | egyptian pound/piastre | — | — |
+| **British Pound** | ✅ | پوند/پنس | pound/penny | sterlin/peni | £10.50 |
+| **Australian Dollar** | ✅ | دلار استرالیا | australian dollar | — | A$ |
+| **NZ Dollar** | ✅ | دلار نیوزیلند | new zealand dollar | — | NZ$ |
+| **Swiss Franc** | ✅ | فرانک سوئیس | swiss franc | — | CHF |
+| **Japanese Yen** | ❌ | ین | yen | yen | ¥ |
+| **Chinese Yuan** | ✅ | یوان/فن | yuan/fen | — | CN¥ |
+| **Indian Rupee** | ✅ | روپیه هند | indian rupee/paise | — | ₹ |
+| **Korean Won** | ❌ | وون | won | won | ₩ |
+| **Pakistani Rupee** | ✅ | روپیه پاکستان | pakistani rupee | — | — |
+| **Bangladeshi Taka** | ✅ | تاکا | taka/poisha | — | — |
 
 ### 🔍 Currency Details
 
 - **Iranian Currencies**: Rial and Toman (no decimal support as per local usage)
-- **Major International**: USD, EUR, CAD with full decimal support
+- **Major International**: USD, EUR, CAD, GBP, AUD, NZD, CHF with full decimal support
 - **MENA**: SAR, AED, QAR, KWD, IQD, EGP
+- **Asia**: JPY, CNY, INR, KRW, PKR, BDT
 - **Regional**: Turkish Lira and Afghan Afghani
+- **ISO codes**: Optional `code` on `CurrencyConfig` + `getByCode('INR')`
 - **Custom Currencies**: Easy to add your own currency configurations
 
 ## Installation
@@ -72,7 +86,7 @@ Add this to your package's `pubspec.yaml` file:
 
 ```yaml
 dependencies:
-  amount_to_word: ^2.1.0
+  amount_to_word: ^2.2.0
 ```
 
 Then run:
@@ -143,6 +157,24 @@ void main() {
   print('۲۵'.toWords(language: Language.fa));
   print('١٢'.toWords(language: Language.ar));
 }
+```
+
+### Indian numbering & BigInt (2.2+)
+
+```dart
+// Opt-in Indian scales (lakh / crore)
+print(100000.toWords(numberingSystem: NumberingSystem.indian)); // one lakh
+print(AmountToWords(Language.en).toWords(
+  1234567,
+  numberingSystem: NumberingSystem.indian,
+)); // twelve lakh thirty-four thousand five hundred sixty-seven
+
+// BigInt for values beyond safe double precision
+print(BigInt.parse('1000000000000000000').toWords()); // one quintillion
+print('100000'.toWordsBigInt(numberingSystem: NumberingSystem.indian)); // one lakh
+
+// Lookup by ISO code
+print(CurrencyConfig.getByCode('GBP')!.getMainUnit(Language.en)); // pound
 ```
 
 ### 💡 Real-World Examples
@@ -362,28 +394,28 @@ final result = converter.convert(amount, currency: config);
 
 #### Constructors
 
-- `CurrencyConfig({required Map<Language, String> mainUnits, Map<Language, String>? subUnits, int subUnitInMainUnit = 100})`
+- `CurrencyConfig({required Map<Language, String> mainUnits, Map<Language, String>? subUnits, int subUnitInMainUnit = 100, String? code})`
 
 #### Methods
 
 - `String getMainUnit(Language language, {int count = 1})` - Get main unit with pluralization
 - `String? getSubUnit(Language language, {int count = 1})` - Get sub unit with pluralization
 - `CurrencyConfig addLanguage(Language language, String mainUnit, [String? subUnit])` - Add new language support
+- `CurrencyConfig? getByCode(String code)` - Lookup by ISO-style code
 
 #### Properties
 
 - `bool hasSubUnit` - Whether currency supports decimal amounts
 - `int subUnitInMainUnit` - Conversion ratio (default: 100)
+- `String? code` - Optional ISO-style currency code
 
 #### Predefined Currencies
 
-- `CurrencyConfig.iranianRial`
-- `CurrencyConfig.iranianToman`
-- `CurrencyConfig.usDollar`
-- `CurrencyConfig.euro`
-- `CurrencyConfig.canadianDollar`
-- `CurrencyConfig.turkishLira`
-- `CurrencyConfig.afghanAfghani`
+- Iranian: `iranianRial`, `iranianToman`
+- Major: `usDollar`, `euro`, `canadianDollar`, `britishPound`, `australianDollar`, `newZealandDollar`, `swissFranc`
+- MENA: `saudiRiyal`, `uaeDirham`, `qatariRiyal`, `kuwaitiDinar`, `iraqiDinar`, `egyptianPound`
+- Asia: `japaneseYen`, `chineseYuan`, `indianRupee`, `southKoreanWon`, `pakistaniRupee`, `bangladeshiTaka`
+- Regional: `turkishLira`, `afghanAfghani`
 
 ### Language Enum
 
@@ -391,7 +423,8 @@ final result = converter.convert(amount, currency: config);
 enum Language {
   fa('fa', 'Persian'),
   en('en', 'English'),
-  tr('tr', 'Turkish');
+  tr('tr', 'Turkish'),
+  ar('ar', 'Arabic');
 }
 ```
 

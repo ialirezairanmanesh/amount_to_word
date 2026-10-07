@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.2.0] - 2026-10-07
+
+### Added
+- **Currencies**: GBP, AUD, NZD, CHF, JPY, CNY, INR, KRW, PKR, BDT
+- **Optional `code`** on `CurrencyConfig` (ISO-style) plus `CurrencyConfig.getByCode()`
+- **Indian numbering** opt-in via `NumberingSystem.indian` / `NumberFormatConfig.indianMixed` (lakh, crore, …)
+- **BigInt APIs**: `toWordsBigInt`, `integerToWordsBigInt`, `BigInt.toWords()`, `String.toWordsBigInt()`
+- Indian-style comma formatting in `NumberFormatter.addCommasToNumber`
+
+### Compatibility notes
+- Existing FA / EN / TR / AR `num` APIs and default (international) outputs are unchanged
+- `CurrencyConfig` equality now also considers `code` when set
+- Negative numbers still throw `ArgumentError` (unchanged)
+
 ## [2.1.0] - 2026-10-07
 
 ### Added
