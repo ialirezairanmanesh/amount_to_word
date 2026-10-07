@@ -1,5 +1,3 @@
-library amount_to_word;
-
 export 'src/converter_base.dart';
 export 'src/currency_config.dart';
 export 'src/language_enum.dart';

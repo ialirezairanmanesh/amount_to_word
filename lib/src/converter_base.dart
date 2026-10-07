@@ -20,7 +20,11 @@ abstract class ConverterBase {
   String numberToMixed(num number, {NumberFormatConfig? formatConfig});
 
   /// Convert amount to mixed format with currency
-  String amountToMixed(num amount, {CurrencyConfig? currency, NumberFormatConfig? formatConfig});
+  String amountToMixed(
+    num amount, {
+    CurrencyConfig? currency,
+    NumberFormatConfig? formatConfig,
+  });
 
   /// Convert integer part to words
   String integerToWords(int number);
@@ -40,27 +44,24 @@ abstract class ConverterBase {
   Map<String, dynamic> splitNumber(num number) {
     final str = number.toString();
     final parts = str.split('.');
-    
+
     final integerPart = int.parse(parts[0]);
     String? decimalPart;
-    
+
     if (parts.length > 1) {
       decimalPart = parts[1];
       // Limit decimal places to avoid very long words
       if (decimalPart.length > 2) {
         decimalPart = decimalPart.substring(0, 2);
       }
-      
+
       // If decimal part contains only zeros, set it to null
       if (decimalPart.replaceAll('0', '').isEmpty) {
         decimalPart = null;
       }
     }
-    
-    return {
-      'integer': integerPart,
-      'decimal': decimalPart,
-    };
+
+    return {'integer': integerPart, 'decimal': decimalPart};
   }
 
   /// Default implementation for mixed format
@@ -87,7 +88,9 @@ abstract class ConverterBase {
       }
     }
 
-    return result.isEmpty ? NumberFormatter.toLanguageDigits('0', language) : result;
+    return result.isEmpty
+        ? NumberFormatter.toLanguageDigits('0', language)
+        : result;
   }
 
   /// Convert integer to mixed format (digits + words for large units)
@@ -105,22 +108,28 @@ abstract class ConverterBase {
     final groups = <String>[];
     int tempNumber = number;
     int groupIndex = 0;
-    
+
     final scales = _getScaleWords();
-    
+
     while (tempNumber > 0) {
       final groupValue = tempNumber % 1000;
       tempNumber ~/= 1000;
-      
+
       if (groupValue > 0) {
         String groupStr;
         if (groupIndex == 0) {
           // Units group - always show as digits for mixed format
-          groupStr = NumberFormatter.toLanguageDigits(groupValue.toString(), language);
+          groupStr = NumberFormatter.toLanguageDigits(
+            groupValue.toString(),
+            language,
+          );
         } else {
           // Higher groups - always show as digits for mixed format
-          groupStr = NumberFormatter.toLanguageDigits(groupValue.toString(), language);
-          
+          groupStr = NumberFormatter.toLanguageDigits(
+            groupValue.toString(),
+            language,
+          );
+
           if (groupIndex < scales.length) {
             groupStr += ' ${scales[groupIndex]}';
           }
@@ -129,7 +138,7 @@ abstract class ConverterBase {
       }
       groupIndex++;
     }
-    
+
     // Reverse and join groups
     if (groups.length > 1) {
       final reversed = groups.reversed.toList();
@@ -158,14 +167,25 @@ abstract class ConverterBase {
       case Language.fa:
         return ['', 'هزار', 'میلیون', 'میلیارد', 'همت', 'بیلیارد'];
       case Language.en:
-        return ['', 'thousand', 'million', 'billion', 'trillion', 'quadrillion'];
+        return [
+          '',
+          'thousand',
+          'million',
+          'billion',
+          'trillion',
+          'quadrillion',
+        ];
       case Language.tr:
         return ['', 'bin', 'milyon', 'milyar', 'trilyon', 'katrilyon'];
     }
   }
 
   /// Default implementation for amount to mixed format
-  String amountToMixedDefault(num amount, {CurrencyConfig? currency, NumberFormatConfig? formatConfig}) {
+  String amountToMixedDefault(
+    num amount, {
+    CurrencyConfig? currency,
+    NumberFormatConfig? formatConfig,
+  }) {
     if (currency == null) {
       return numberToMixedDefault(amount, formatConfig: formatConfig);
     }
@@ -179,7 +199,10 @@ abstract class ConverterBase {
     // Main unit with mixed format
     final mainUnit = currency.getMainUnit(language, count: integerPart);
     if (integerPart > 0) {
-      final mixedAmount = _integerToMixed(integerPart, formatConfig ?? NumberFormatConfig.mixed);
+      final mixedAmount = _integerToMixed(
+        integerPart,
+        formatConfig ?? NumberFormatConfig.mixed,
+      );
       result = '$mixedAmount $mainUnit';
     }
 
@@ -189,7 +212,10 @@ abstract class ConverterBase {
       if (decimalValue > 0) {
         final subUnit = currency.getSubUnit(language, count: decimalValue);
         if (subUnit != null) {
-          final mixedDecimal = _integerToMixed(decimalValue, formatConfig ?? NumberFormatConfig.mixed);
+          final mixedDecimal = _integerToMixed(
+            decimalValue,
+            formatConfig ?? NumberFormatConfig.mixed,
+          );
           if (result.isNotEmpty) {
             result += ' $conjunctionWord ';
           }
@@ -198,6 +224,8 @@ abstract class ConverterBase {
       }
     }
 
-    return result.isEmpty ? '${NumberFormatter.toLanguageDigits('0', language)} $mainUnit' : result;
+    return result.isEmpty
+        ? '${NumberFormatter.toLanguageDigits('0', language)} $mainUnit'
+        : result;
   }
 }

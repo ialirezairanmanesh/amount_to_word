@@ -2,10 +2,10 @@
 enum Language {
   /// Persian/Farsi language
   fa('fa', 'Persian'),
-  
+
   /// English language
   en('en', 'English'),
-  
+
   /// Turkish language
   tr('tr', 'Turkish');
 
@@ -13,7 +13,7 @@ enum Language {
 
   /// Language code (e.g., 'fa', 'en')
   final String code;
-  
+
   /// Language display name
   final String name;
 

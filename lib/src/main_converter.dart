@@ -20,13 +20,15 @@ class AmountToWords {
 
   /// Create converter with auto-detected language from locale
   /// Falls back to English if locale is not supported
-  AmountToWords.fromLocale([String? localeCode]) : _language = _detectLanguage(localeCode) {
+  AmountToWords.fromLocale([String? localeCode])
+    : _language = _detectLanguage(localeCode) {
     _converter = _createConverter(_language);
   }
 
   /// Create converter from BuildContext (for l10n integration)
   /// Automatically detects language from current locale
-  AmountToWords.fromContext(BuildContext context) : _language = _detectLanguageFromContext(context) {
+  AmountToWords.fromContext(BuildContext context)
+    : _language = _detectLanguageFromContext(context) {
     _converter = _createConverter(_language);
   }
 
@@ -51,8 +53,16 @@ class AmountToWords {
 
   /// Convert amount to mixed format with currency
   /// Example: 2566.5 USD -> "۲ هزار و ۵۶۶ دلار و ۵۰ سنت" (Persian)
-  String convertToMixed(num amount, {CurrencyConfig? currency, NumberFormatConfig? formatConfig}) {
-    return _converter.amountToMixed(amount, currency: currency, formatConfig: formatConfig);
+  String convertToMixed(
+    num amount, {
+    CurrencyConfig? currency,
+    NumberFormatConfig? formatConfig,
+  }) {
+    return _converter.amountToMixed(
+      amount,
+      currency: currency,
+      formatConfig: formatConfig,
+    );
   }
 
   /// Convert integer to words
@@ -95,20 +105,18 @@ class AmountToWords {
   static Language _detectLanguageFromContext(BuildContext context) {
     // Get locale from context
     final locale = Localizations.localeOf(context);
-    
+
     // Try to detect language from locale
     final language = Language.fromCode(locale.languageCode);
     if (language != null) return language;
-    
+
     // Fallback to English if not supported
     return Language.en;
   }
 
   /// Create converter instances for all supported languages
   static Map<Language, AmountToWords> createAll() {
-    return {
-      for (final lang in Language.values) lang: AmountToWords(lang)
-    };
+    return {for (final lang in Language.values) lang: AmountToWords(lang)};
   }
 
   /// Create converter from BuildContext (static method for convenience)
@@ -117,9 +125,15 @@ class AmountToWords {
   }
 
   /// Convert number to words using context (convenience method)
-  static String convertWithContext(BuildContext context, num number, {CurrencyConfig? currency}) {
+  static String convertWithContext(
+    BuildContext context,
+    num number, {
+    CurrencyConfig? currency,
+  }) {
     final converter = AmountToWords.fromContext(context);
-    return currency != null ? converter.convert(number, currency: currency) : converter.toWords(number);
+    return currency != null
+        ? converter.convert(number, currency: currency)
+        : converter.toWords(number);
   }
 
   @override

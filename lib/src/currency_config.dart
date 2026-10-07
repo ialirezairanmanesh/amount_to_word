@@ -4,10 +4,10 @@ import 'language_enum.dart';
 class CurrencyConfig {
   /// Map of main currency units for each language
   final Map<Language, String> mainUnits;
-  
+
   /// Map of sub currency units for each language - null if currency doesn't use decimals
   final Map<Language, String>? subUnits;
-  
+
   /// Number of sub units in main unit (default: 100)
   final int subUnitInMainUnit;
 
@@ -23,7 +23,7 @@ class CurrencyConfig {
     return _applyPluralization(unit, count, language);
   }
 
-  /// Get sub unit for specific language  
+  /// Get sub unit for specific language
   String? getSubUnit(Language language, {int count = 1}) {
     if (subUnits == null) return null;
     final unit = subUnits![language] ?? subUnits![Language.en];
@@ -46,11 +46,15 @@ class CurrencyConfig {
   /// English pluralization rules
   String _englishPluralization(String unit, int count) {
     if (count == 1) return unit;
-    
+
     // English pluralization rules
     if (unit.endsWith('y')) {
       return '${unit.substring(0, unit.length - 1)}ies'; // penny -> pennies
-    } else if (unit.endsWith('s') || unit.endsWith('sh') || unit.endsWith('ch') || unit.endsWith('x') || unit.endsWith('z')) {
+    } else if (unit.endsWith('s') ||
+        unit.endsWith('sh') ||
+        unit.endsWith('ch') ||
+        unit.endsWith('x') ||
+        unit.endsWith('z')) {
       return '${unit}es'; // lira -> liras (but this is rare)
     } else {
       return '${unit}s'; // dollar -> dollars, cent -> cents
@@ -83,17 +87,13 @@ class CurrencyConfig {
   String? get subUnit => getSubUnit(Language.fa);
 
   /// Currency configurations based on app's predefined currencies
-  
+
   // Iranian Rial (Currency.rial) - no decimals
   static const iranianRial = CurrencyConfig(
-    mainUnits: {
-      Language.fa: 'ریال',
-      Language.en: 'rial',
-      Language.tr: 'rial',
-    },
+    mainUnits: {Language.fa: 'ریال', Language.en: 'rial', Language.tr: 'rial'},
     // subUnits: null (no decimals)
   );
-  
+
   // Iranian Toman (Currency.toman) - no decimals
   static const iranianToman = CurrencyConfig(
     mainUnits: {
@@ -111,26 +111,14 @@ class CurrencyConfig {
       Language.en: 'dollar',
       Language.tr: 'dolar',
     },
-    subUnits: {
-      Language.fa: 'سنت',
-      Language.en: 'cent',
-      Language.tr: 'sent',
-    },
+    subUnits: {Language.fa: 'سنت', Language.en: 'cent', Language.tr: 'sent'},
     subUnitInMainUnit: 100,
   );
 
   // Euro (Currency.euro)
   static const euro = CurrencyConfig(
-    mainUnits: {
-      Language.fa: 'یورو',
-      Language.en: 'euro',
-      Language.tr: 'euro',
-    },
-    subUnits: {
-      Language.fa: 'سنت',
-      Language.en: 'cent',
-      Language.tr: 'sent',
-    },
+    mainUnits: {Language.fa: 'یورو', Language.en: 'euro', Language.tr: 'euro'},
+    subUnits: {Language.fa: 'سنت', Language.en: 'cent', Language.tr: 'sent'},
     subUnitInMainUnit: 100,
   );
 
@@ -141,26 +129,14 @@ class CurrencyConfig {
       Language.en: 'canadian dollar',
       Language.tr: 'kanada doları',
     },
-    subUnits: {
-      Language.fa: 'سنت',
-      Language.en: 'cent',
-      Language.tr: 'sent',
-    },
+    subUnits: {Language.fa: 'سنت', Language.en: 'cent', Language.tr: 'sent'},
     subUnitInMainUnit: 100,
   );
 
   // Turkish Lira (Currency.lira)
   static const turkishLira = CurrencyConfig(
-    mainUnits: {
-      Language.fa: 'لیر',
-      Language.en: 'lira',
-      Language.tr: 'lira',
-    },
-    subUnits: {
-      Language.fa: 'قروش',
-      Language.en: 'kurus',
-      Language.tr: 'kuruş',
-    },
+    mainUnits: {Language.fa: 'لیر', Language.en: 'lira', Language.tr: 'lira'},
+    subUnits: {Language.fa: 'قروش', Language.en: 'kurus', Language.tr: 'kuruş'},
     subUnitInMainUnit: 100,
   );
 
@@ -177,10 +153,10 @@ class CurrencyConfig {
   // Backward compatibility (deprecated)
   @Deprecated('Use iranianToman instead')
   static const tomanRial = iranianToman;
-  
+
   @Deprecated('Use usDollar instead')
   static const dollarCent = usDollar;
-  
+
   @Deprecated('Use euro instead')
   static const euroCent = euro;
 
@@ -201,7 +177,7 @@ class CurrencyConfig {
   static CurrencyConfig getByAppCurrency(dynamic appCurrency) {
     // This assumes the parameter is from Currency enum
     final currencyName = appCurrency.toString().split('.').last;
-    
+
     switch (currencyName) {
       case 'rial':
         return iranianRial;
@@ -225,11 +201,13 @@ class CurrencyConfig {
   /// Get currency by country/region name
   static CurrencyConfig? getByCountry(String countryName) {
     final country = countryName.toLowerCase().trim();
-    
+
     if (country.contains('ایران') || country.contains('iran')) {
       return iranianToman; // Default Iranian currency
     }
-    if (country.contains('آمریکا') || country.contains('america') || country.contains('usa')) {
+    if (country.contains('آمریکا') ||
+        country.contains('america') ||
+        country.contains('usa')) {
       return usDollar;
     }
     if (country.contains('اروپا') || country.contains('europe')) {
@@ -244,7 +222,7 @@ class CurrencyConfig {
     if (country.contains('افغانستان') || country.contains('afghanistan')) {
       return afghanAfghani;
     }
-    
+
     return null;
   }
 
@@ -252,16 +230,20 @@ class CurrencyConfig {
   bool get hasSubUnit => subUnits != null;
 
   /// Add support for a new language easily
-  /// 
+  ///
   /// Example: Adding Arabic support to USD
   /// ```dart
   /// final usdWithArabic = CurrencyConfig.usDollar.addLanguage(
-  ///   Language.ar, 
-  ///   'dollar', 
+  ///   Language.ar,
+  ///   'dollar',
   ///   'cent'
   /// );
   /// ```
-  CurrencyConfig addLanguage(Language language, String mainUnit, [String? subUnit]) {
+  CurrencyConfig addLanguage(
+    Language language,
+    String mainUnit, [
+    String? subUnit,
+  ]) {
     final newMainUnits = Map<Language, String>.from(mainUnits);
     newMainUnits[language] = mainUnit;
 
@@ -282,9 +264,13 @@ class CurrencyConfig {
 
   @override
   String toString() {
-    final mainUnitsStr = mainUnits.entries.map((e) => '${e.key.code}:${e.value}').join(', ');
+    final mainUnitsStr = mainUnits.entries
+        .map((e) => '${e.key.code}:${e.value}')
+        .join(', ');
     if (hasSubUnit) {
-      final subUnitsStr = subUnits!.entries.map((e) => '${e.key.code}:${e.value}').join(', ');
+      final subUnitsStr = subUnits!.entries
+          .map((e) => '${e.key.code}:${e.value}')
+          .join(', ');
       return 'CurrencyConfig(mainUnits: {$mainUnitsStr}, subUnits: {$subUnitsStr}, ratio: $subUnitInMainUnit)';
     } else {
       return 'CurrencyConfig(mainUnits: {$mainUnitsStr}, no decimals)';

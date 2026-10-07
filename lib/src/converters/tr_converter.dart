@@ -133,7 +133,9 @@ class TrConverter extends ConverterBase {
       }
     }
 
-    return result.isEmpty ? 'sıfır ${currency.getMainUnit(Language.tr, count: 0)}' : result;
+    return result.isEmpty
+        ? 'sıfır ${currency.getMainUnit(Language.tr, count: 0)}'
+        : result;
   }
 
   @override
@@ -163,7 +165,7 @@ class TrConverter extends ConverterBase {
       if (group == 0) continue;
 
       final groupWords = _convertThreeDigits(group);
-      
+
       if (i > 0 && i < _scales.length) {
         // Türkçe'de "bir bin" değil "bin" deriz
         if (group == 1 && i == 1) {
@@ -229,7 +231,7 @@ class TrConverter extends ConverterBase {
     if (decimalValue == 0) return '';
 
     final words = integerToWords(decimalValue);
-    
+
     // Ondalık birimini belirle
     String unit;
     switch (decimalPart.length) {
@@ -258,13 +260,21 @@ class TrConverter extends ConverterBase {
   }
 
   @override
-  String amountToMixed(num amount, {CurrencyConfig? currency, NumberFormatConfig? formatConfig}) {
+  String amountToMixed(
+    num amount, {
+    CurrencyConfig? currency,
+    NumberFormatConfig? formatConfig,
+  }) {
     if (amount < 0) {
       throw ArgumentError('Negative numbers are not supported');
     }
     if (!isValidNumber(amount)) {
       return '';
     }
-    return amountToMixedDefault(amount, currency: currency, formatConfig: formatConfig);
+    return amountToMixedDefault(
+      amount,
+      currency: currency,
+      formatConfig: formatConfig,
+    );
   }
 }

@@ -134,7 +134,9 @@ class FaConverter extends ConverterBase {
       }
     }
 
-    return result.isEmpty ? 'صفر ${currency.getMainUnit(Language.fa, count: 0)}' : result;
+    return result.isEmpty
+        ? 'صفر ${currency.getMainUnit(Language.fa, count: 0)}'
+        : result;
   }
 
   @override
@@ -164,7 +166,7 @@ class FaConverter extends ConverterBase {
       if (group == 0) continue;
 
       final groupWords = _convertThreeDigits(group);
-      
+
       if (i > 0 && i < _scales.length) {
         final withScale = '$groupWords ${_scales[i]}';
         words.add(withScale);
@@ -188,7 +190,7 @@ class FaConverter extends ConverterBase {
     } else {
       result = words.join(' ');
     }
-    
+
     return result;
   }
 
@@ -278,13 +280,21 @@ class FaConverter extends ConverterBase {
   }
 
   @override
-  String amountToMixed(num amount, {CurrencyConfig? currency, NumberFormatConfig? formatConfig}) {
+  String amountToMixed(
+    num amount, {
+    CurrencyConfig? currency,
+    NumberFormatConfig? formatConfig,
+  }) {
     if (amount < 0) {
       throw ArgumentError('Negative numbers are not supported');
     }
     if (!isValidNumber(amount)) {
       return '';
     }
-    return amountToMixedDefault(amount, currency: currency, formatConfig: formatConfig);
+    return amountToMixedDefault(
+      amount,
+      currency: currency,
+      formatConfig: formatConfig,
+    );
   }
 }

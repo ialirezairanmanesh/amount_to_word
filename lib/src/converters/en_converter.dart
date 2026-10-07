@@ -121,7 +121,9 @@ class EnConverter extends ConverterBase {
       }
     }
 
-    return result.isEmpty ? 'zero ${currency.getMainUnit(Language.en, count: 0)}' : result;
+    return result.isEmpty
+        ? 'zero ${currency.getMainUnit(Language.en, count: 0)}'
+        : result;
   }
 
   @override
@@ -244,13 +246,21 @@ class EnConverter extends ConverterBase {
   }
 
   @override
-  String amountToMixed(num amount, {CurrencyConfig? currency, NumberFormatConfig? formatConfig}) {
+  String amountToMixed(
+    num amount, {
+    CurrencyConfig? currency,
+    NumberFormatConfig? formatConfig,
+  }) {
     if (amount < 0) {
       throw ArgumentError('Negative numbers are not supported');
     }
     if (!isValidNumber(amount)) {
       return '';
     }
-    return amountToMixedDefault(amount, currency: currency, formatConfig: formatConfig);
+    return amountToMixedDefault(
+      amount,
+      currency: currency,
+      formatConfig: formatConfig,
+    );
   }
 }

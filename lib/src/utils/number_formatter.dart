@@ -1,4 +1,3 @@
-
 import 'package:amount_to_word/amount_to_word.dart';
 
 /// Utility class for number formatting and digit conversion
@@ -52,17 +51,17 @@ class NumberFormatter {
   /// Convert Persian or Arabic digits to Latin digits
   static String toLatinDigits(String input) {
     String result = input;
-    
+
     // Convert Persian digits
     _persianDigits.forEach((latin, persian) {
       result = result.replaceAll(persian, latin);
     });
-    
+
     // Convert Arabic digits
     _arabicDigits.forEach((latin, arabic) {
       result = result.replaceAll(arabic, latin);
     });
-    
+
     return result;
   }
 
@@ -94,16 +93,16 @@ class NumberFormatter {
 
   /// Format number with language-specific digits and optional commas
   static String formatLanguageNumber(
-    num number, 
+    num number,
     Language language, {
     bool addCommas = false,
   }) {
     String numberStr = number.toString();
-    
+
     if (addCommas) {
       numberStr = addCommasToNumber(numberStr);
     }
-    
+
     return toLanguageDigits(numberStr, language);
   }
 
@@ -113,7 +112,7 @@ class NumberFormatter {
     final parts = numberStr.split('.');
     String integerPart = parts[0];
     String? decimalPart = parts.length > 1 ? parts[1] : null;
-    
+
     // Add commas to integer part
     String result = '';
     for (int i = 0; i < integerPart.length; i++) {
@@ -122,13 +121,12 @@ class NumberFormatter {
       }
       result += integerPart[i];
     }
-    
+
     // Add decimal part back if exists
     if (decimalPart != null) {
       result += '.$decimalPart';
     }
-    
+
     return result;
   }
 }
-

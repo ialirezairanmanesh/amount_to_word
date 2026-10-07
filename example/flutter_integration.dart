@@ -25,11 +25,9 @@ class _AmountToWordDemoState extends State<AmountToWordDemo> {
   Widget build(BuildContext context) {
     // Auto-detect converter based on app locale
     final converter = AmountToWords.fromContext(context);
-    
+
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Amount to Words Demo'),
-      ),
+      appBar: AppBar(title: const Text('Amount to Words Demo')),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
@@ -49,12 +47,12 @@ class _AmountToWordDemoState extends State<AmountToWordDemo> {
                 });
               },
             ),
-            
+
             const SizedBox(height: 16),
-            
+
             // Currency selection
             DropdownButtonFormField<CurrencyConfig>(
-              value: _selectedCurrency,
+              initialValue: _selectedCurrency,
               decoration: const InputDecoration(
                 labelText: 'Currency',
                 border: OutlineInputBorder(),
@@ -95,9 +93,9 @@ class _AmountToWordDemoState extends State<AmountToWordDemo> {
                 });
               },
             ),
-            
+
             const SizedBox(height: 24),
-            
+
             // Results
             Card(
               child: Padding(
@@ -110,14 +108,14 @@ class _AmountToWordDemoState extends State<AmountToWordDemo> {
                       style: Theme.of(context).textTheme.headlineSmall,
                     ),
                     const SizedBox(height: 8),
-                    
+
                     // Number only
                     Text(
                       'Number only: ${converter.toWords(_amount)}',
                       style: Theme.of(context).textTheme.bodyLarge,
                     ),
                     const SizedBox(height: 8),
-                    
+
                     // With currency
                     Text(
                       'With currency: ${converter.convert(_amount, currency: _selectedCurrency)}',
@@ -129,9 +127,9 @@ class _AmountToWordDemoState extends State<AmountToWordDemo> {
                 ),
               ),
             ),
-            
+
             const SizedBox(height: 24),
-            
+
             // Language info
             Card(
               child: Padding(
@@ -165,21 +163,20 @@ class _AmountToWordDemoState extends State<AmountToWordDemo> {
 }
 
 void main() {
-  runApp(MaterialApp(
-    title: 'Amount to Words Demo',
-    theme: ThemeData(
-      primarySwatch: Colors.blue,
-      useMaterial3: true,
+  runApp(
+    MaterialApp(
+      title: 'Amount to Words Demo',
+      theme: ThemeData(primarySwatch: Colors.blue, useMaterial3: true),
+      home: const AmountToWordDemo(),
+      // Example with Persian locale
+      localizationsDelegates: const [
+        // Add your localization delegates here
+      ],
+      supportedLocales: const [
+        Locale('en', 'US'),
+        Locale('fa', 'IR'),
+        Locale('tr', 'TR'),
+      ],
     ),
-    home: const AmountToWordDemo(),
-    // Example with Persian locale
-    localizationsDelegates: const [
-      // Add your localization delegates here
-    ],
-    supportedLocales: const [
-      Locale('en', 'US'),
-      Locale('fa', 'IR'),
-      Locale('tr', 'TR'),
-    ],
-  ));
+  );
 }
