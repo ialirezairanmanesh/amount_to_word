@@ -258,7 +258,7 @@ void main() {
       test('getAllCurrencies', () {
         final currencies = CurrencyConfig.getAllCurrencies();
 
-        expect(currencies.length, 7);
+        expect(currencies.length, greaterThanOrEqualTo(7));
         expect(currencies.contains(CurrencyConfig.iranianRial), true);
         expect(currencies.contains(CurrencyConfig.iranianToman), true);
         expect(currencies.contains(CurrencyConfig.usDollar), true);

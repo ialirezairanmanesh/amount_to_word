@@ -13,31 +13,32 @@ Transform numbers into human-readable text across multiple languages and currenc
 
 ### 🎯 Key Highlights
 
-- **7 Supported Currencies**: Iranian Rial, Toman, US Dollar, Euro, Canadian Dollar, Turkish Lira, Afghan Afghani
-- **3 Languages**: Persian (Farsi), English, Turkish with native grammar rules
-- **Smart Pluralization**: Automatic singular/plural handling for each language
+- **13 Currencies**: Iranian Rial/Toman, USD, EUR, CAD, TRY, AFN, plus MENA (SAR, AED, QAR, KWD, IQD, EGP)
+- **4 Languages**: Persian, English, Turkish, Arabic with native grammar rules
+- **Extensions**: `123.toWords()`, `12.5.toCurrency(...)`, Persian/Arabic digit strings
 - **Multiple Formats**: Pure words, mixed (digits + words), and native digit formats
-- **Zero Dependencies**: Pure Dart implementation with minimal footprint
+- **Backward compatible**: Existing `^2.0.x` APIs keep working
 
 ## Features
 
-- ✅ **Multi-language Support**: Persian (Farsi), English, and Turkish
-- ✅ **Currency Integration**: Full support for major currencies with proper pluralization
+- ✅ **Multi-language Support**: Persian (Farsi), English, Turkish, and Arabic
+- ✅ **Currency Integration**: Major + MENA currencies with proper pluralization
+- ✅ **Extension Methods**: Convert directly from `num` / numeric `String`
 - ✅ **Multiple Number Formats**: Words, Mixed (digits + words), Language digits, Latin digits
 - ✅ **Automatic Localization**: Integrates seamlessly with Flutter's localization system
 - ✅ **Extensible Architecture**: Easy to add new languages and currencies
 - ✅ **Smart Pluralization**: Handles singular/plural forms correctly for each language
-- ✅ **No Dependencies**: Pure Dart implementation with minimal footprint
-- ✅ **Comprehensive Testing**: 100% test coverage with edge cases
-- ✅ **TypeScript-like Type Safety**: Full null safety support
+- ✅ **Comprehensive Testing**: Compatibility baseline + language coverage
+- ✅ **Null Safety**: Full null safety support
 
 ## Supported Languages
 
-| Language | Code | Number Example | Currency Example |
-|----------|------|----------------|------------------|
-| Persian  | `fa` | دوازده هزار سیصد چهل پنج | یکصد و بیست سه دلار و چهل پنج سنت |
-| English  | `en` | twelve thousand three hundred forty-five | one hundred twenty-three dollars and forty-five cents |
-| Turkish  | `tr` | on iki bin üç yüz kırk beş | yüz yirmi üç dolar ve kırk beş sent |
+| Language | Code | Cardinal | Currency | Mixed |
+|----------|------|----------|----------|-------|
+| Persian  | `fa` | ✅ | ✅ | ✅ |
+| English  | `en` | ✅ | ✅ | ✅ |
+| Turkish  | `tr` | ✅ | ✅ | ✅ |
+| Arabic   | `ar` | ✅ | ✅ | ✅ |
 
 ## 💰 Supported Currencies
 
@@ -50,13 +51,19 @@ Transform numbers into human-readable text across multiple languages and currenc
 | **Canadian Dollar** | ✅ | دلار کانادا/سنت | canadian dollar/cent | kanada doları/sent | C$1,234.56 |
 | **Turkish Lira** | ✅ | لیر/قروش | lira/kurus | lira/kuruş | ₺567.89 |
 | **Afghan Afghani** | ❌ | افغانی | afghani | afgani | ۵۰,۰۰۰ افغانی |
+| **Saudi Riyal** | ✅ | ریال سعودی/هلله | saudi riyal/halala | — | ﷼250.50 |
+| **UAE Dirham** | ✅ | درهم امارات/فلس | uae dirham/fils | — | د.إ |
+| **Qatari Riyal** | ✅ | ریال قطر | qatari riyal | — | — |
+| **Kuwaiti Dinar** | ✅ (1000) | دینار کویت/فلس | kuwaiti dinar/fils | — | — |
+| **Iraqi Dinar** | ✅ (1000) | دینار عراق/فلس | iraqi dinar/fils | — | — |
+| **Egyptian Pound** | ✅ | پوند مصر/قرش | egyptian pound/piastre | — | — |
 
 ### 🔍 Currency Details
 
 - **Iranian Currencies**: Rial and Toman (no decimal support as per local usage)
 - **Major International**: USD, EUR, CAD with full decimal support
-- **Regional**: Turkish Lira and Afghan Afghani for regional applications
-- **Smart Pluralization**: Automatic handling of singular/plural forms
+- **MENA**: SAR, AED, QAR, KWD, IQD, EGP
+- **Regional**: Turkish Lira and Afghan Afghani
 - **Custom Currencies**: Easy to add your own currency configurations
 
 ## Installation
@@ -65,7 +72,7 @@ Add this to your package's `pubspec.yaml` file:
 
 ```yaml
 dependencies:
-  amount_to_word: ^2.0.0
+  amount_to_word: ^2.1.0
 ```
 
 Then run:
@@ -97,6 +104,7 @@ void main() {
   final persianConverter = AmountToWords(Language.fa);
   final englishConverter = AmountToWords(Language.en);
   final turkishConverter = AmountToWords(Language.tr);
+  final arabicConverter = AmountToWords(Language.ar);
   
   // Convert numbers to words
   print(persianConverter.toWords(12345));  
@@ -107,6 +115,33 @@ void main() {
   
   print(turkishConverter.toWords(12345));  
   // Output: on iki bin üç yüz kırk beş
+
+  print(arabicConverter.toWords(21));
+  // Output: واحد و عشرون
+}
+```
+
+### Extension Methods (2.1+)
+
+```dart
+import 'package:amount_to_word/amount_to_word.dart';
+
+void main() {
+  print(123.toWords()); // one hundred twenty-three
+  print(25.toWords(language: Language.fa)); // بیست و پنج
+  print(21.toWords(language: Language.ar)); // واحد و عشرون
+
+  print(12.5.toCurrency(currency: CurrencyConfig.usDollar));
+  // twelve dollars and fifty cents
+
+  print(100.toCurrency(
+    language: Language.ar,
+    currency: CurrencyConfig.saudiRiyal,
+  ));
+
+  // Persian / Arabic-Indic digit strings
+  print('۲۵'.toWords(language: Language.fa));
+  print('١٢'.toWords(language: Language.ar));
 }
 ```
 

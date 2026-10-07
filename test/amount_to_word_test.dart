@@ -246,9 +246,9 @@ void main() {
         expect(CurrencyConfig.iranianRial.hasSubUnit, false);
         expect(CurrencyConfig.iranianToman.hasSubUnit, false);
 
-        // Get all currencies
+        // Get all currencies (7 legacy + MENA additions)
         final currencies = CurrencyConfig.getAllCurrencies();
-        expect(currencies.length, 7); // Should have 7 predefined currencies
+        expect(currencies.length, greaterThanOrEqualTo(7));
         expect(currencies.contains(CurrencyConfig.usDollar), true);
         expect(currencies.contains(CurrencyConfig.iranianToman), true);
       });

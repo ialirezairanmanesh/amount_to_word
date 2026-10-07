@@ -1,6 +1,6 @@
 name: amount_to_word
-description: A comprehensive Flutter package for converting numbers and amounts to words in multiple languages (Persian, English, Turkish) with full currency support and smart pluralization.
-version: 2.0.3
+description: Convert numbers and amounts to words in Persian, English, Turkish, and Arabic with currency support, mixed formats, and convenient extensions.
+version: 2.1.0
 homepage: https://github.com/ialirezairanmanesh/amount_to_word
 repository: https://github.com/ialirezairanmanesh/amount_to_word
 issue_tracker: https://github.com/ialirezairanmanesh/amount_to_word/issues

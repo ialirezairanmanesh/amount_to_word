@@ -39,7 +39,10 @@ class CurrencyConfig {
       case Language.tr:
         return _turkishPluralization(unit, count);
       case Language.fa:
-        return unit; // Persian generally doesn't pluralize currency units
+      case Language.ar:
+        // Persian and Arabic currency labels are stored in the form used as-is.
+        // Full Arabic dual/plural paradigms need dedicated word forms per currency.
+        return unit;
     }
   }
 
@@ -47,23 +50,21 @@ class CurrencyConfig {
   String _englishPluralization(String unit, int count) {
     if (count == 1) return unit;
 
-    // English pluralization rules
     if (unit.endsWith('y')) {
-      return '${unit.substring(0, unit.length - 1)}ies'; // penny -> pennies
+      return '${unit.substring(0, unit.length - 1)}ies';
     } else if (unit.endsWith('s') ||
         unit.endsWith('sh') ||
         unit.endsWith('ch') ||
         unit.endsWith('x') ||
         unit.endsWith('z')) {
-      return '${unit}es'; // lira -> liras (but this is rare)
+      return '${unit}es';
     } else {
-      return '${unit}s'; // dollar -> dollars, cent -> cents
+      return '${unit}s';
     }
   }
 
   /// Turkish pluralization (generally no change needed for currency units)
   String _turkishPluralization(String unit, int count) {
-    // Turkish generally doesn't add plural for currency units
     return unit;
   }
 
@@ -90,8 +91,12 @@ class CurrencyConfig {
 
   // Iranian Rial (Currency.rial) - no decimals
   static const iranianRial = CurrencyConfig(
-    mainUnits: {Language.fa: 'ریال', Language.en: 'rial', Language.tr: 'rial'},
-    // subUnits: null (no decimals)
+    mainUnits: {
+      Language.fa: 'ریال',
+      Language.en: 'rial',
+      Language.tr: 'rial',
+      Language.ar: 'ريال إيراني',
+    },
   );
 
   // Iranian Toman (Currency.toman) - no decimals
@@ -100,8 +105,8 @@ class CurrencyConfig {
       Language.fa: 'تومان',
       Language.en: 'toman',
       Language.tr: 'toman',
+      Language.ar: 'تومان',
     },
-    // subUnits: null (no decimals)
   );
 
   // US Dollar (Currency.dollar)
@@ -110,15 +115,31 @@ class CurrencyConfig {
       Language.fa: 'دلار',
       Language.en: 'dollar',
       Language.tr: 'dolar',
+      Language.ar: 'دولار أمريكي',
     },
-    subUnits: {Language.fa: 'سنت', Language.en: 'cent', Language.tr: 'sent'},
+    subUnits: {
+      Language.fa: 'سنت',
+      Language.en: 'cent',
+      Language.tr: 'sent',
+      Language.ar: 'سنت',
+    },
     subUnitInMainUnit: 100,
   );
 
   // Euro (Currency.euro)
   static const euro = CurrencyConfig(
-    mainUnits: {Language.fa: 'یورو', Language.en: 'euro', Language.tr: 'euro'},
-    subUnits: {Language.fa: 'سنت', Language.en: 'cent', Language.tr: 'sent'},
+    mainUnits: {
+      Language.fa: 'یورو',
+      Language.en: 'euro',
+      Language.tr: 'euro',
+      Language.ar: 'يورو',
+    },
+    subUnits: {
+      Language.fa: 'سنت',
+      Language.en: 'cent',
+      Language.tr: 'sent',
+      Language.ar: 'سنت',
+    },
     subUnitInMainUnit: 100,
   );
 
@@ -128,15 +149,31 @@ class CurrencyConfig {
       Language.fa: 'دلار کانادا',
       Language.en: 'canadian dollar',
       Language.tr: 'kanada doları',
+      Language.ar: 'دولار كندي',
     },
-    subUnits: {Language.fa: 'سنت', Language.en: 'cent', Language.tr: 'sent'},
+    subUnits: {
+      Language.fa: 'سنت',
+      Language.en: 'cent',
+      Language.tr: 'sent',
+      Language.ar: 'سنت',
+    },
     subUnitInMainUnit: 100,
   );
 
   // Turkish Lira (Currency.lira)
   static const turkishLira = CurrencyConfig(
-    mainUnits: {Language.fa: 'لیر', Language.en: 'lira', Language.tr: 'lira'},
-    subUnits: {Language.fa: 'قروش', Language.en: 'kurus', Language.tr: 'kuruş'},
+    mainUnits: {
+      Language.fa: 'لیر',
+      Language.en: 'lira',
+      Language.tr: 'lira',
+      Language.ar: 'ليرة تركية',
+    },
+    subUnits: {
+      Language.fa: 'قروش',
+      Language.en: 'kurus',
+      Language.tr: 'kuruş',
+      Language.ar: 'قرش',
+    },
     subUnitInMainUnit: 100,
   );
 
@@ -146,8 +183,112 @@ class CurrencyConfig {
       Language.fa: 'افغانی',
       Language.en: 'afghani',
       Language.tr: 'afgani',
+      Language.ar: 'أفغاني',
     },
-    // subUnits: null (no decimals)
+  );
+
+  // --- MENA currencies (Phase 1) ---
+
+  /// Saudi Riyal (SAR)
+  static const saudiRiyal = CurrencyConfig(
+    mainUnits: {
+      Language.fa: 'ریال سعودی',
+      Language.en: 'saudi riyal',
+      Language.tr: 'suudi riyali',
+      Language.ar: 'ريال سعودي',
+    },
+    subUnits: {
+      Language.fa: 'هلله',
+      Language.en: 'halala',
+      Language.tr: 'halala',
+      Language.ar: 'هللة',
+    },
+    subUnitInMainUnit: 100,
+  );
+
+  /// UAE Dirham (AED)
+  static const uaeDirham = CurrencyConfig(
+    mainUnits: {
+      Language.fa: 'درهم امارات',
+      Language.en: 'uae dirham',
+      Language.tr: 'bae dirhemi',
+      Language.ar: 'درهم إماراتي',
+    },
+    subUnits: {
+      Language.fa: 'فلس',
+      Language.en: 'fils',
+      Language.tr: 'fils',
+      Language.ar: 'فلس',
+    },
+    subUnitInMainUnit: 100,
+  );
+
+  /// Qatari Riyal (QAR)
+  static const qatariRiyal = CurrencyConfig(
+    mainUnits: {
+      Language.fa: 'ریال قطر',
+      Language.en: 'qatari riyal',
+      Language.tr: 'katar riyali',
+      Language.ar: 'ريال قطري',
+    },
+    subUnits: {
+      Language.fa: 'درهم',
+      Language.en: 'dirham',
+      Language.tr: 'dirhem',
+      Language.ar: 'درهم',
+    },
+    subUnitInMainUnit: 100,
+  );
+
+  /// Kuwaiti Dinar (KWD) — 1000 fils
+  static const kuwaitiDinar = CurrencyConfig(
+    mainUnits: {
+      Language.fa: 'دینار کویت',
+      Language.en: 'kuwaiti dinar',
+      Language.tr: 'kuveyt dinarı',
+      Language.ar: 'دينار كويتي',
+    },
+    subUnits: {
+      Language.fa: 'فلس',
+      Language.en: 'fils',
+      Language.tr: 'fils',
+      Language.ar: 'فلس',
+    },
+    subUnitInMainUnit: 1000,
+  );
+
+  /// Iraqi Dinar (IQD) — 1000 fils
+  static const iraqiDinar = CurrencyConfig(
+    mainUnits: {
+      Language.fa: 'دینار عراق',
+      Language.en: 'iraqi dinar',
+      Language.tr: 'irak dinarı',
+      Language.ar: 'دينار عراقي',
+    },
+    subUnits: {
+      Language.fa: 'فلس',
+      Language.en: 'fils',
+      Language.tr: 'fils',
+      Language.ar: 'فلس',
+    },
+    subUnitInMainUnit: 1000,
+  );
+
+  /// Egyptian Pound (EGP)
+  static const egyptianPound = CurrencyConfig(
+    mainUnits: {
+      Language.fa: 'پوند مصر',
+      Language.en: 'egyptian pound',
+      Language.tr: 'mısır poundu',
+      Language.ar: 'جنيه مصري',
+    },
+    subUnits: {
+      Language.fa: 'قرش',
+      Language.en: 'piastre',
+      Language.tr: 'kuruş',
+      Language.ar: 'قرش',
+    },
+    subUnitInMainUnit: 100,
   );
 
   // Backward compatibility (deprecated)
@@ -160,7 +301,7 @@ class CurrencyConfig {
   @Deprecated('Use euro instead')
   static const euroCent = euro;
 
-  /// Get all available currency configurations (based on app's currencies)
+  /// Get all available currency configurations
   static List<CurrencyConfig> getAllCurrencies() {
     return [
       iranianRial,
@@ -170,12 +311,17 @@ class CurrencyConfig {
       canadianDollar,
       turkishLira,
       afghanAfghani,
+      saudiRiyal,
+      uaeDirham,
+      qatariRiyal,
+      kuwaitiDinar,
+      iraqiDinar,
+      egyptianPound,
     ];
   }
 
   /// Get currency by app's Currency enum
   static CurrencyConfig getByAppCurrency(dynamic appCurrency) {
-    // This assumes the parameter is from Currency enum
     final currencyName = appCurrency.toString().split('.').last;
 
     switch (currencyName) {
@@ -193,8 +339,26 @@ class CurrencyConfig {
         return turkishLira;
       case 'afghani':
         return afghanAfghani;
+      case 'sar':
+      case 'saudiRiyal':
+        return saudiRiyal;
+      case 'aed':
+      case 'uaeDirham':
+        return uaeDirham;
+      case 'qar':
+      case 'qatariRiyal':
+        return qatariRiyal;
+      case 'kwd':
+      case 'kuwaitiDinar':
+        return kuwaitiDinar;
+      case 'iqd':
+      case 'iraqiDinar':
+        return iraqiDinar;
+      case 'egp':
+      case 'egyptianPound':
+        return egyptianPound;
       default:
-        return iranianToman; // fallback
+        return iranianToman;
     }
   }
 
@@ -203,7 +367,7 @@ class CurrencyConfig {
     final country = countryName.toLowerCase().trim();
 
     if (country.contains('ایران') || country.contains('iran')) {
-      return iranianToman; // Default Iranian currency
+      return iranianToman;
     }
     if (country.contains('آمریکا') ||
         country.contains('america') ||
@@ -222,6 +386,26 @@ class CurrencyConfig {
     if (country.contains('افغانستان') || country.contains('afghanistan')) {
       return afghanAfghani;
     }
+    if (country.contains('سعود') || country.contains('saudi')) {
+      return saudiRiyal;
+    }
+    if (country.contains('امارات') ||
+        country.contains('emirates') ||
+        country.contains('uae')) {
+      return uaeDirham;
+    }
+    if (country.contains('قطر') || country.contains('qatar')) {
+      return qatariRiyal;
+    }
+    if (country.contains('کویت') || country.contains('kuwait')) {
+      return kuwaitiDinar;
+    }
+    if (country.contains('عراق') || country.contains('iraq')) {
+      return iraqiDinar;
+    }
+    if (country.contains('مصر') || country.contains('egypt')) {
+      return egyptianPound;
+    }
 
     return null;
   }
@@ -230,15 +414,6 @@ class CurrencyConfig {
   bool get hasSubUnit => subUnits != null;
 
   /// Add support for a new language easily
-  ///
-  /// Example: Adding Arabic support to USD
-  /// ```dart
-  /// final usdWithArabic = CurrencyConfig.usDollar.addLanguage(
-  ///   Language.ar,
-  ///   'dollar',
-  ///   'cent'
-  /// );
-  /// ```
   CurrencyConfig addLanguage(
     Language language,
     String mainUnit, [
@@ -291,7 +466,6 @@ class CurrencyConfig {
     return mainUnits.hashCode ^ subUnits.hashCode ^ subUnitInMainUnit.hashCode;
   }
 
-  // Helper method for comparing maps
   bool _mapEquals<K, V>(Map<K, V>? a, Map<K, V>? b) {
     if (a == null) return b == null;
     if (b == null || a.length != b.length) return false;

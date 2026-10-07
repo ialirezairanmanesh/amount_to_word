@@ -146,7 +146,7 @@ abstract class ConverterBase {
       if (language == Language.en || language == Language.tr) {
         return reversed.join(' ');
       } else {
-        // For other languages, use conjunction word
+        // Persian / Arabic: use conjunction word between groups
         final result = <String>[];
         for (int i = 0; i < reversed.length; i++) {
           result.add(reversed[i]);
@@ -177,6 +177,8 @@ abstract class ConverterBase {
         ];
       case Language.tr:
         return ['', 'bin', 'milyon', 'milyar', 'trilyon', 'katrilyon'];
+      case Language.ar:
+        return ['', 'ألف', 'مليون', 'مليار', 'تريليون', 'كوادريليون'];
     }
   }
 

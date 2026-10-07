@@ -85,6 +85,8 @@ class NumberFormatter {
     switch (language) {
       case Language.fa:
         return toPersianDigits(input);
+      case Language.ar:
+        return toArabicDigits(input);
       case Language.en:
       case Language.tr:
         return input; // Keep Latin digits

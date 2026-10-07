@@ -7,7 +7,10 @@ enum Language {
   en('en', 'English'),
 
   /// Turkish language
-  tr('tr', 'Turkish');
+  tr('tr', 'Turkish'),
+
+  /// Arabic language
+  ar('ar', 'Arabic');
 
   const Language(this.code, this.name);
 

@@ -7,6 +7,7 @@ import 'number_format.dart';
 import 'converters/fa_converter.dart';
 import 'converters/en_converter.dart';
 import 'converters/tr_converter.dart';
+import 'converters/ar_converter.dart';
 
 /// Main class for converting amounts to words
 class AmountToWords {
@@ -88,6 +89,8 @@ class AmountToWords {
         return EnConverter();
       case Language.tr:
         return TrConverter();
+      case Language.ar:
+        return ArConverter();
     }
   }
 
