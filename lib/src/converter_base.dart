@@ -156,7 +156,7 @@ abstract class ConverterBase {
   List<String> _getScaleWords() {
     switch (language) {
       case Language.fa:
-        return ['', 'هزار', 'میلیون', 'میلیارد', 'بیلیون', 'بیلیارد'];
+        return ['', 'هزار', 'میلیون', 'میلیارد', 'همت', 'بیلیارد'];
       case Language.en:
         return ['', 'thousand', 'million', 'billion', 'trillion', 'quadrillion'];
       case Language.tr:

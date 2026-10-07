@@ -33,6 +33,8 @@ void main() {
       test('complex numbers', () {
         expect(converter.toWords(9900), 'نه هزار و نهصد');
         expect(converter.toWords(123456), 'صد و بیست و سه هزار و چهارصد و پنجاه و شش');
+        expect(converter.toWords(1000000000000), 'یک همت');
+        expect(converter.toWords(2500000000000), 'دو همت و پانصد میلیارد');
       });
       
       test('decimal numbers', () {

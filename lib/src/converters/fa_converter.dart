@@ -63,7 +63,7 @@ class FaConverter extends ConverterBase {
     'هزار', // thousand
     'میلیون', // million
     'میلیارد', // billion
-    'بیلیون', // trillion
+    'همت', // hemt (هزار میلیارد / trillion)
     'بیلیارد', // quadrillion
   ];
 
