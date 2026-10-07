@@ -63,14 +63,26 @@ class FaConverter extends ConverterBase {
     900: 'نهصد',
   };
 
+  /// Default international scales (همت is تومان-only — see [_convertWithHematFold]).
   static const List<String> _internationalScales = [
     '',
     'هزار',
     'میلیون',
     'میلیارد',
-    'همت',
+    'هزار میلیارد',
     'بیلیارد',
   ];
+
+  /// Scales used when counting همت / remainder below ۱۰¹².
+  static const List<String> _scalesBelowHemat = [
+    '',
+    'هزار',
+    'میلیون',
+    'میلیارد',
+  ];
+
+  /// ۱ همت = هزار میلیارد تومان = ۱۰¹² (only with [CurrencyConfig.iranianToman]).
+  static final BigInt _hematUnit = BigInt.from(1000000000000);
 
   static const List<String> _indianScales = [
     '',
@@ -158,10 +170,13 @@ class FaConverter extends ConverterBase {
         final decimalPart = parts['decimal'] as String?;
 
         var result = '';
-        final mainUnit = currency.getMainUnit(Language.fa, count: integerPart);
         if (integerPart > 0) {
-          result =
-              '${integerToWords(integerPart, numberingSystem: numberingSystem)} $mainUnit';
+          final words = _integerToWordsInternal(
+            integerPart,
+            numberingSystem: numberingSystem,
+            useHemat: _isToman(currency),
+          );
+          result = _withOptionalMainUnit(words, currency, integerPart);
         }
 
         if (decimalPart != null && decimalPart.isNotEmpty && places > 0) {
@@ -194,12 +209,25 @@ class FaConverter extends ConverterBase {
     int number, {
     NumberingSystem numberingSystem = NumberingSystem.international,
   }) {
+    return _integerToWordsInternal(
+      number,
+      numberingSystem: numberingSystem,
+      useHemat: false,
+    );
+  }
+
+  String _integerToWordsInternal(
+    int number, {
+    required NumberingSystem numberingSystem,
+    required bool useHemat,
+  }) {
     if (number == 0) return _ones[0]!;
     if (number < 0) throw ArgumentError('Negative numbers are not supported');
 
     return _convertGroups(
       ScaleSplitter.groupsInt(number, numberingSystem),
       numberingSystem,
+      useHemat: useHemat,
     );
   }
 
@@ -218,6 +246,7 @@ class FaConverter extends ConverterBase {
         return _convertGroups(
           ScaleSplitter.groups(abs, numberingSystem),
           numberingSystem,
+          useHemat: false,
         );
       },
     );
@@ -237,13 +266,71 @@ class FaConverter extends ConverterBase {
     // Ordinalize last token: بیست و پنج → بیست و پنجم
     final parts = cardinal.split(' ');
     final last = parts.removeLast();
-    parts.add('${last}م');
+    parts.add('$lastم');
     return parts.join(' ');
   }
 
-  String _convertGroups(List<int> groups, NumberingSystem system) {
-    final scales =
-        system == NumberingSystem.indian ? _indianScales : _internationalScales;
+  bool _isToman(CurrencyConfig currency) =>
+      currency.code?.toUpperCase() == 'IRT';
+
+  /// همت already means «هزار میلیارد تومان», so do not append تومان.
+  String _withOptionalMainUnit(
+    String words,
+    CurrencyConfig currency,
+    int count,
+  ) {
+    if (words.contains('همت')) return words;
+    return '$words ${currency.getMainUnit(Language.fa, count: count)}';
+  }
+
+  String _convertGroups(
+    List<int> groups,
+    NumberingSystem system, {
+    bool useHemat = false,
+  }) {
+    if (system == NumberingSystem.indian) {
+      return _joinScaleGroups(groups, _indianScales);
+    }
+    if (useHemat && groups.length > 4) {
+      return _convertWithHematFold(groups);
+    }
+    return _joinScaleGroups(groups, _internationalScales);
+  }
+
+  /// Express ۱۰¹²+ as «N همت» (+ remainder below همت), e.g. ۱۰¹⁵ → هزار همت.
+  String _convertWithHematFold(List<int> groups) {
+    var total = BigInt.zero;
+    var place = BigInt.one;
+    for (final group in groups) {
+      total += BigInt.from(group) * place;
+      place *= BigInt.from(1000);
+    }
+
+    final hematCount = total ~/ _hematUnit;
+    final remainder = total % _hematUnit;
+    final parts = <String>[];
+
+    if (hematCount > BigInt.zero) {
+      final countWords = _joinScaleGroups(
+        ScaleSplitter.groups(hematCount, NumberingSystem.international),
+        _scalesBelowHemat,
+      );
+      parts.add('$countWords همت');
+    }
+
+    if (remainder > BigInt.zero) {
+      parts.add(
+        _joinScaleGroups(
+          ScaleSplitter.groups(remainder, NumberingSystem.international),
+          _scalesBelowHemat,
+        ),
+      );
+    }
+
+    return _joinWithConjunction(parts);
+  }
+
+  String _joinScaleGroups(List<int> groups, List<String> scales) {
     final words = <String>[];
 
     for (var i = groups.length - 1; i >= 0; i--) {
@@ -254,22 +341,50 @@ class FaConverter extends ConverterBase {
 
       if (i > 0 && i < scales.length) {
         words.add('$groupWords ${scales[i]}');
+      } else if (i > 0 && i >= scales.length) {
+        // Beyond known scales: keep digits as three-digit words only.
+        words.add(groupWords);
       } else {
         words.add(groupWords);
       }
     }
 
-    if (words.length > 1) {
-      final resultParts = <String>[];
-      for (var i = 0; i < words.length; i++) {
-        resultParts.add(words[i]);
-        if (i < words.length - 1) {
-          resultParts.add(conjunctionWord);
-        }
+    return _joinWithConjunction(words);
+  }
+
+  String _joinWithConjunction(List<String> words) {
+    if (words.length <= 1) return words.join(' ');
+    final resultParts = <String>[];
+    for (var i = 0; i < words.length; i++) {
+      resultParts.add(words[i]);
+      if (i < words.length - 1) {
+        resultParts.add(conjunctionWord);
       }
-      return resultParts.join(' ');
     }
-    return words.join(' ');
+    return resultParts.join(' ');
+  }
+
+  /// Mixed form for تومان: ۱۰¹²+ → «N همت» (digits + scale), never «همت تومان».
+  String _integerToMixedWithOptionalHemat(
+    int number,
+    NumberFormatConfig config,
+  ) {
+    final hematThreshold = _hematUnit.toInt();
+    if (number < hematThreshold) {
+      return numberToMixedDefault(number, formatConfig: config);
+    }
+
+    final hematCount = number ~/ hematThreshold;
+    final remainder = number % hematThreshold;
+    final parts = <String>[];
+
+    parts.add(
+      '${numberToMixedDefault(hematCount, formatConfig: config)} همت',
+    );
+    if (remainder > 0) {
+      parts.add(numberToMixedDefault(remainder, formatConfig: config));
+    }
+    return _joinWithConjunction(parts);
   }
 
   String _convertThreeDigits(int number) {
@@ -369,12 +484,52 @@ class FaConverter extends ConverterBase {
       allowNegative: allowNegative,
       convertAbsolute: (abs) {
         if (!isValidNumber(abs)) return '';
-        return amountToMixedDefault(
+        if (currency == null) {
+          return numberToMixedDefault(abs, formatConfig: formatConfig);
+        }
+
+        final places =
+            ConverterBase.decimalPlacesForSubUnit(currency.subUnitInMainUnit);
+        final parts = splitNumber(
           abs,
-          currency: currency,
-          formatConfig: formatConfig,
-          ignoreZeroCurrency: ignoreZeroCurrency,
+          maxDecimalPlaces: places > 0 ? places : 2,
         );
+        final integerPart = parts['integer'] as int;
+        final decimalPart = parts['decimal'] as String?;
+        final config = formatConfig ?? NumberFormatConfig.mixed;
+
+        var result = '';
+        if (integerPart > 0) {
+          final mixedAmount = _isToman(currency)
+              ? _integerToMixedWithOptionalHemat(integerPart, config)
+              : numberToMixedDefault(integerPart, formatConfig: config);
+          result = _withOptionalMainUnit(mixedAmount, currency, integerPart);
+        }
+
+        if (decimalPart != null && decimalPart.isNotEmpty && places > 0) {
+          final decimalValue =
+              ConverterBase.decimalToSubUnitValue(decimalPart, places);
+          if (decimalValue > 0) {
+            final subUnit =
+                currency.getSubUnit(Language.fa, count: decimalValue);
+            if (subUnit != null) {
+              final mixedDecimal = numberToMixedDefault(
+                decimalValue,
+                formatConfig: config,
+              );
+              if (result.isNotEmpty) {
+                result += ' $conjunctionWord ';
+              }
+              result += '$mixedDecimal $subUnit';
+            }
+          }
+        }
+
+        if (result.isEmpty) {
+          if (ignoreZeroCurrency) return '';
+          return '${NumberFormatter.toLanguageDigits('0', language)} ${currency.getMainUnit(Language.fa, count: 0)}';
+        }
+        return result;
       },
     );
   }

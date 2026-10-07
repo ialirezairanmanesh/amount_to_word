@@ -341,7 +341,8 @@ abstract class ConverterBase {
 
     switch (language) {
       case Language.fa:
-        return ['', 'هزار', 'میلیون', 'میلیارد', 'همت', 'بیلیارد'];
+        // همت is تومان-only (FaConverter); plain/mixed use هزار میلیارد.
+        return ['', 'هزار', 'میلیون', 'میلیارد', 'هزار میلیارد', 'بیلیارد'];
       case Language.en:
         return [
           '',

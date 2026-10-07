@@ -280,8 +280,8 @@ class TrConverter extends ConverterBase {
 
     if (lastVowel == null) return '${word}inci';
     if (frontUnrounded.contains(lastVowel)) return '${word}inci';
-    if (backUnrounded.contains(lastVowel)) return '${word}ıncı';
-    if (frontRounded.contains(lastVowel)) return '${word}üncü';
+    if (backUnrounded.contains(lastVowel)) return '$wordıncı';
+    if (frontRounded.contains(lastVowel)) return '$wordüncü';
     if (backRounded.contains(lastVowel)) return '${word}uncu';
     return '${word}inci';
   }

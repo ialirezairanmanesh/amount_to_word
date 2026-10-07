@@ -35,8 +35,11 @@ void main() {
           converter.toWords(123456),
           'صد و بیست و سه هزار و چهارصد و پنجاه و شش',
         );
-        expect(converter.toWords(1000000000000), 'یک همت');
-        expect(converter.toWords(2500000000000), 'دو همت و پانصد میلیارد');
+        expect(converter.toWords(1000000000000), 'یک هزار میلیارد');
+        expect(
+          converter.toWords(2500000000000),
+          'دو هزار میلیارد و پانصد میلیارد',
+        );
       });
 
       test('decimal numbers', () {
@@ -142,6 +145,41 @@ void main() {
         expect(
           faConverter.convert(100.99, currency: CurrencyConfig.iranianRial),
           'صد ریال',
+        );
+
+        // همت is تومان-only (and already implies تومان — no unit suffix)
+        expect(
+          faConverter.convert(
+            100000000000000, // ۱۰۰ همت
+            currency: CurrencyConfig.iranianToman,
+          ),
+          'صد همت',
+        );
+        expect(
+          faConverter.convert(
+            1000000000000, // ۱ همت
+            currency: CurrencyConfig.iranianToman,
+          ),
+          'یک همت',
+        );
+        expect(
+          faConverter.convert(
+            2500000000000,
+            currency: CurrencyConfig.iranianToman,
+          ),
+          'دو همت و پانصد میلیارد',
+        );
+        // ریال / plain BigInt use هزار میلیارد / بیلیارد — not همت
+        expect(
+          faConverter.convert(
+            100000000000000,
+            currency: CurrencyConfig.iranianRial,
+          ),
+          'صد هزار میلیارد ریال',
+        );
+        expect(
+          faConverter.toWordsBigInt(BigInt.parse('1000000000000000')),
+          'یک بیلیارد',
         );
       });
 
