@@ -56,8 +56,11 @@ class EnConverter extends ConverterBase {
 
   @override
   String numberToWords(num number) {
+    if (number < 0) {
+      throw ArgumentError('Negative numbers are not supported');
+    }
     if (!isValidNumber(number)) {
-      throw ArgumentError('Number is out of supported range');
+      return '';
     }
 
     if (number == 0) return _ones[0]!;
@@ -80,6 +83,13 @@ class EnConverter extends ConverterBase {
 
   @override
   String amountToWords(num amount, {CurrencyConfig? currency}) {
+    if (amount < 0) {
+      throw ArgumentError('Negative numbers are not supported');
+    }
+    if (!isValidNumber(amount)) {
+      return '';
+    }
+
     if (currency == null) {
       return numberToWords(amount);
     }
@@ -224,11 +234,23 @@ class EnConverter extends ConverterBase {
 
   @override
   String numberToMixed(num number, {NumberFormatConfig? formatConfig}) {
+    if (number < 0) {
+      throw ArgumentError('Negative numbers are not supported');
+    }
+    if (!isValidNumber(number)) {
+      return '';
+    }
     return numberToMixedDefault(number, formatConfig: formatConfig);
   }
 
   @override
   String amountToMixed(num amount, {CurrencyConfig? currency, NumberFormatConfig? formatConfig}) {
+    if (amount < 0) {
+      throw ArgumentError('Negative numbers are not supported');
+    }
+    if (!isValidNumber(amount)) {
+      return '';
+    }
     return amountToMixedDefault(amount, currency: currency, formatConfig: formatConfig);
   }
 }

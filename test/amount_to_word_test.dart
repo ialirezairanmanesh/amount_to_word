@@ -289,6 +289,16 @@ void main() {
         // Negative numbers should throw
         expect(() => converter.toWords(-1), throwsArgumentError);
       });
+
+      test('out of range numbers return empty string', () {
+        final converter = AmountToWords(Language.en);
+
+        // Numbers >= 1e15 are out of supported range
+        expect(converter.toWords(1000000000000000), '');
+        expect(converter.toWords(1e20), '');
+        expect(converter.convert(1e20, currency: CurrencyConfig.usDollar), '');
+        expect(converter.toMixed(1e20), '');
+      });
     });
   });
 }
