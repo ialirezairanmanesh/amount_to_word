@@ -1,4 +1,5 @@
 export 'src/converter_base.dart';
+export 'src/arabic_unit_forms.dart';
 export 'src/currency_config.dart';
 export 'src/language_enum.dart';
 export 'src/main_converter.dart';

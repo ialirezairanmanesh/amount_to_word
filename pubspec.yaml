@@ -2,7 +2,7 @@ name: amount_to_word
 # pub.dev search blurb: keep ~60–180 chars, keyword-rich, no trailing period spam.
 description: >-
   Number & amount to words for Flutter/Dart — Persian, English, Turkish,
-  Arabic, Spanish, Hindi with 23 currencies, ordinals, invoices & BigInt.
+  Arabic, Spanish, Hindi with 24 currencies, ordinals, invoices & BigInt.
 version: 2.5.1
 homepage: https://github.com/ialirezairanmanesh/amount_to_word
 repository: https://github.com/ialirezairanmanesh/amount_to_word

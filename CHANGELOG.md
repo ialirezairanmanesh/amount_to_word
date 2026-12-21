@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **Libyan Dinar (`CurrencyConfig.libyanDinar`, `LYD`)**: 1000 dirhams (3 decimals), labels in all six languages, `getByCode('LYD')`, `getByCountry('Libya')`
+- **`ArabicUnitForms`**: optional `arabicMainForms` / `arabicSubForms` on `CurrencyConfig` so Arabic output agrees the noun with the number — `دينار ليبي واحد`, `ديناران ليبيان`, `ثلاثة دنانير ليبية`, `أحد عشر ديناراً ليبياً`, `مائة دينار ليبي`
+
+### Compatibility notes
+- Only LYD sets Arabic forms; every other currency's output is unchanged
+
 ## [2.5.1] - 2026-10-07
 
 ### Changed

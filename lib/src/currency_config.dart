@@ -1,3 +1,4 @@
+import 'arabic_unit_forms.dart';
 import 'language_enum.dart';
 
 /// Configuration for currency units with multi-language support
@@ -14,15 +15,28 @@ class CurrencyConfig {
   /// Optional ISO-style currency code (e.g. `USD`, `GBP`). Additive; null by default.
   final String? code;
 
+  /// Optional Arabic dual/plural forms of the main unit. When set, Arabic
+  /// output agrees the noun with the number (ديناران، ثلاثة دنانير، …);
+  /// otherwise `mainUnits[Language.ar]` is used as-is.
+  final ArabicUnitForms? arabicMainForms;
+
+  /// Optional Arabic dual/plural forms of the sub unit.
+  final ArabicUnitForms? arabicSubForms;
+
   const CurrencyConfig({
     required this.mainUnits,
     this.subUnits,
     this.subUnitInMainUnit = 100,
     this.code,
+    this.arabicMainForms,
+    this.arabicSubForms,
   });
 
   /// Get main unit for specific language
   String getMainUnit(Language language, {int count = 1}) {
+    if (language == Language.ar && arabicMainForms != null) {
+      return arabicMainForms!.forCount(count);
+    }
     final unit = mainUnits[language] ?? mainUnits[Language.en] ?? 'unknown';
     return _applyPluralization(unit, count, language);
   }
@@ -30,6 +44,9 @@ class CurrencyConfig {
   /// Get sub unit for specific language
   String? getSubUnit(Language language, {int count = 1}) {
     if (subUnits == null) return null;
+    if (language == Language.ar && arabicSubForms != null) {
+      return arabicSubForms!.forCount(count);
+    }
     final unit = subUnits![language] ?? subUnits![Language.en];
     if (unit == null) return null;
     return _applyPluralization(unit, count, language);
@@ -49,7 +66,7 @@ class CurrencyConfig {
       case Language.fa:
       case Language.ar:
         // Persian and Arabic currency labels are stored in the form used as-is.
-        // Full Arabic dual/plural paradigms need dedicated word forms per currency.
+        // Arabic dual/plural forms come from arabicMainForms / arabicSubForms.
         return unit;
     }
   }
@@ -379,6 +396,40 @@ class CurrencyConfig {
     subUnitInMainUnit: 1000,
   );
 
+  /// Libyan Dinar (LYD) — 1000 dirhams, with Arabic dual/plural forms
+  static const libyanDinar = CurrencyConfig(
+    code: 'LYD',
+    mainUnits: {
+      Language.fa: 'دینار لیبی',
+      Language.en: 'libyan dinar',
+      Language.tr: 'libya dinarı',
+      Language.ar: 'دينار ليبي',
+      Language.es: 'dinar libio',
+      Language.hi: 'लीबियाई दिनार',
+    },
+    subUnits: {
+      Language.fa: 'درهم',
+      Language.en: 'dirham',
+      Language.tr: 'dirhem',
+      Language.ar: 'درهم',
+      Language.es: 'dírham',
+      Language.hi: 'दिरहम',
+    },
+    subUnitInMainUnit: 1000,
+    arabicMainForms: ArabicUnitForms(
+      singular: 'دينار ليبي',
+      dual: 'ديناران ليبيان',
+      plural: 'دنانير ليبية',
+      accusative: 'ديناراً ليبياً',
+    ),
+    arabicSubForms: ArabicUnitForms(
+      singular: 'درهم',
+      dual: 'درهمان',
+      plural: 'دراهم',
+      accusative: 'درهماً',
+    ),
+  );
+
   /// Egyptian Pound (EGP)
   static const egyptianPound = CurrencyConfig(
     code: 'EGP',
@@ -630,6 +681,7 @@ class CurrencyConfig {
       qatariRiyal,
       kuwaitiDinar,
       iraqiDinar,
+      libyanDinar,
       egyptianPound,
       britishPound,
       australianDollar,
@@ -688,6 +740,9 @@ class CurrencyConfig {
       case 'iqd':
       case 'iraqiDinar':
         return iraqiDinar;
+      case 'lyd':
+      case 'libyanDinar':
+        return libyanDinar;
       case 'egp':
       case 'egyptianPound':
         return egyptianPound;
@@ -767,6 +822,11 @@ class CurrencyConfig {
     if (country.contains('عراق') || country.contains('iraq')) {
       return iraqiDinar;
     }
+    if (country.contains('لیبی') ||
+        country.contains('ليبيا') ||
+        country.contains('libya')) {
+      return libyanDinar;
+    }
     if (country.contains('مصر') || country.contains('egypt')) {
       return egyptianPound;
     }
@@ -830,11 +890,15 @@ class CurrencyConfig {
       }
     }
 
+    // A new Arabic label replaces the Arabic forms it would otherwise hide.
+    final replacesArabic = language == Language.ar;
     return CurrencyConfig(
       mainUnits: newMainUnits,
       subUnits: newSubUnits,
       subUnitInMainUnit: subUnitInMainUnit,
       code: code,
+      arabicMainForms: replacesArabic ? null : arabicMainForms,
+      arabicSubForms: replacesArabic && subUnit != null ? null : arabicSubForms,
     );
   }
 
@@ -861,7 +925,9 @@ class CurrencyConfig {
         other.code == code &&
         _mapEquals(other.mainUnits, mainUnits) &&
         _mapEquals(other.subUnits, subUnits) &&
-        other.subUnitInMainUnit == subUnitInMainUnit;
+        other.subUnitInMainUnit == subUnitInMainUnit &&
+        other.arabicMainForms == arabicMainForms &&
+        other.arabicSubForms == arabicSubForms;
   }
 
   @override
@@ -869,7 +935,9 @@ class CurrencyConfig {
     return code.hashCode ^
         mainUnits.hashCode ^
         subUnits.hashCode ^
-        subUnitInMainUnit.hashCode;
+        subUnitInMainUnit.hashCode ^
+        arabicMainForms.hashCode ^
+        arabicSubForms.hashCode;
   }
 
   bool _mapEquals<K, V>(Map<K, V>? a, Map<K, V>? b) {
