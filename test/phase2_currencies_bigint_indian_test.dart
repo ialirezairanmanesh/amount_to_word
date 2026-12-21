@@ -52,7 +52,7 @@ void main() {
 
     test('getAllCurrencies includes Phase 2', () {
       final all = CurrencyConfig.getAllCurrencies();
-      expect(all.length, 23);
+      expect(all.length, 24);
       expect(all.contains(CurrencyConfig.britishPound), true);
       expect(all.contains(CurrencyConfig.indianRupee), true);
     });

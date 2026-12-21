@@ -186,8 +186,12 @@ class ArConverter extends ConverterBase {
         var result = '';
         final mainUnit = currency.getMainUnit(Language.ar, count: integerPart);
         if (integerPart > 0) {
-          result =
-              '${integerToWords(integerPart, numberingSystem: numberingSystem)} $mainUnit';
+          result = _countedUnit(
+            integerPart,
+            mainUnit,
+            currency.arabicMainForms,
+            numberingSystem,
+          );
         }
 
         if (decimalPart != null &&
@@ -200,11 +204,15 @@ class ArConverter extends ConverterBase {
             final subUnit =
                 currency.getSubUnit(Language.ar, count: decimalValue);
             if (subUnit != null) {
-              final decimalWords = integerToWords(decimalValue);
               if (result.isNotEmpty) {
                 result += ' $conjunctionWord ';
               }
-              result += '$decimalWords $subUnit';
+              result += _countedUnit(
+                decimalValue,
+                subUnit,
+                currency.arabicSubForms,
+                NumberingSystem.international,
+              );
             }
           }
         }
@@ -216,6 +224,21 @@ class ArConverter extends ConverterBase {
         return result;
       },
     );
+  }
+
+  /// Number followed by its currency [unit]. With Arabic [forms], 1 and 2
+  /// follow Arabic usage: `دينار ليبي واحد` and `ديناران ليبيان`.
+  String _countedUnit(
+    int count,
+    String unit,
+    ArabicUnitForms? forms,
+    NumberingSystem numberingSystem,
+  ) {
+    if (forms != null) {
+      if (count == 1) return '${forms.singular} ${_ones[1]}';
+      if (count == 2) return forms.dual;
+    }
+    return '${integerToWords(count, numberingSystem: numberingSystem)} $unit';
   }
 
   @override

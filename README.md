@@ -1,6 +1,6 @@
 # Amount to Word — Number & Currency to Words for Flutter & Dart
 
-**Convert numbers and money amounts to words** in **Persian (Farsi), English, Turkish, Arabic, Spanish, and Hindi** — with **23 currencies**, ordinals, invoice helpers, Indian numbering (lakh/crore), BigInt, and Flutter locale detection.
+**Convert numbers and money amounts to words** in **Persian (Farsi), English, Turkish, Arabic, Spanish, and Hindi** — with **24 currencies**, ordinals, invoice helpers, Indian numbering (lakh/crore), BigInt, and Flutter locale detection.
 
 Ideal for **invoices, receipts, banking, e-commerce, and multilingual financial apps**.
 
@@ -25,7 +25,7 @@ Ideal for **invoices, receipts, banking, e-commerce, and multilingual financial 
 | | |
 |---|---|
 | **6 languages** | Persian, English, Turkish, Arabic, Spanish, Hindi — native grammar & pluralization |
-| **23 currencies** | IRR/IRT, USD, EUR, GBP, MENA, Asia-Pacific + custom currencies |
+| **24 currencies** | IRR/IRT, USD, EUR, GBP, MENA, Asia-Pacific + custom currencies |
 | **Invoice-ready** | `prefix` / `suffix` / `only` / `ignoreZeroCurrency` |
 | **Extensions** | `123.toWords()`, `1.toOrdinal()`, `BigInt.toWords()`, numeric strings |
 | **Indian numbering** | Opt-in lakh / crore scales |
@@ -158,7 +158,7 @@ print(AmountToWords(Language.en).convert(
 | Iranian Rial / Toman | ❌ | Local usage (no subunits) |
 | USD, EUR, CAD, GBP, AUD, NZD, CHF | ✅ | Full pluralization |
 | Turkish Lira, Afghan Afghani | ✅ / ❌ | Regional |
-| SAR, AED, QAR, KWD, IQD, EGP | ✅ | MENA (KWD/IQD: 1000 fils) |
+| SAR, AED, QAR, KWD, IQD, LYD, EGP | ✅ | MENA (KWD/IQD: 1000 fils; LYD: 1000 dirhams, Arabic dual/plural) |
 | JPY, CNY, INR, KRW, PKR, BDT | ✅ / ❌ | Asia-Pacific |
 
 ISO-style lookup: `CurrencyConfig.getByCode('INR')`. Define **custom currencies** with `CurrencyConfig(...)`.
@@ -209,6 +209,7 @@ print(AmountToWords(Language.en).convert(1.5, currency: bitcoin));
 - **English:** dollar → dollars, penny → pennies  
 - **Spanish:** dólar canadiense → dólares canadienses; apocope `un` / `veintiún`  
 - **Hindi:** रुपया → रुपये, पैसा → पैसे  
+- **Arabic (LYD):** دينار ليبي واحد، ديناران ليبيان، ثلاثة دنانير ليبية، أحد عشر ديناراً ليبياً — via `ArabicUnitForms`  
 - **Persian & Turkish:** currency units typically uninflected  
 
 ### Range & negatives
@@ -321,7 +322,7 @@ flutter test
 | | **amount_to_word** | Typical packages |
 |--|--------------------|------------------|
 | Languages | **6** | 1–2 |
-| Currencies | **23** + custom | Few / none |
+| Currencies | **24** + custom | Few / none |
 | Invoice options | Yes | Rare |
 | Indian numbering + BigInt | Yes | Rare |
 | Flutter locale helper | Yes | Often missing |
